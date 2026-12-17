@@ -69,6 +69,7 @@ header{background:rgba(17,25,35,.91);border-bottom:1px solid rgba(155,177,204,.2
 @media(max-width:850px){.expiry-lot{grid-template-columns:1fr 1fr}.quantity-group{grid-column:1/-1;grid-row:2}.expiry-lot .lot-remove{justify-self:end;min-width:70px}}
 @media(max-width:620px){.batch-fields{grid-template-columns:1fr 1fr}.batch-fields .name-field{grid-column:1/-1}.expiry-lot{grid-template-columns:1fr}.expiry-lot .expiry-field{grid-column:1/-1}.expiry-lot .lot-remove{grid-column:1/-1;justify-self:end;margin-top:0}.quantity-row{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 50px;gap:7px}.lot-heading{align-items:flex-start}}
 @media(max-width:380px){.batch-fields{grid-template-columns:1fr}.batch-fields .name-field{grid-column:auto}.expiry-lot{gap:7px;padding:8px}}
+.password-field{position:relative}.password-field input{padding-right:84px}.password-toggle{position:absolute;right:5px;top:50%;transform:translateY(-50%);min-height:36px;min-width:66px;border:1px solid #56677b;border-radius:6px;background:#2c3c50;color:#dceaff;font-size:13px;font-weight:700;padding:5px 10px}.password-toggle:hover{background:#394f68}
 </style>
 </head>
 <body>
@@ -84,7 +85,7 @@ header{background:rgba(17,25,35,.91);border-bottom:1px solid rgba(155,177,204,.2
   <div id="authMessage" class="notice" role="status" hidden></div>
   <form id="loginForm">
    <div class="field"><label for="email">邮箱</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com" required></div>
-   <div class="field"><label for="password">密码</label><input id="password" type="password" autocomplete="current-password" required></div>
+   <div class="field"><label for="password">密码</label><div class="password-field"><input id="password" type="password" autocomplete="current-password" required><button type="button" class="password-toggle" id="togglePassword" aria-controls="password" aria-pressed="false" aria-label="显示密码">显示</button></div></div>
    <button type="submit" class="btn primary block">登录</button>
    <button type="button" class="link" id="forgot">忘记密码 / 设置密码</button>
   </form>
@@ -152,7 +153,14 @@ let settingPassword = ['recovery','invite'].includes(initialHash.get('type'));
 let client = null, rows = [], session = null, authorized = false, selectedDate = '', editingId = null, editingVersion = null, requestId = 0, accessRequest = 0, loading = false, mutating = false, readFailed = false;
 function notice(id,message='',type=''){const el=$(id);el.textContent=message;el.className='notice'+(type?' '+type:'');el.hidden=!message}
 function screen(id){for (const key of ['startup','auth','denied','app']) $(key).hidden=key!==id;$('account').hidden=!(session && (id==='app'||id==='denied'));$('accountEmail').textContent=session?.user?.email||''}
-function authView(mode){$('authTitle').textContent=mode==='reset'?'重设密码':mode==='new'?'设置新密码':'员工登录';$('authDescription').textContent=mode==='reset'?'密码重设邮件将发送至授权邮箱。':mode==='new'?'设置你在系统中使用的密码。':'请使用已授权的邮箱和密码。';$('loginForm').hidden=mode!=='login';$('recoveryForm').hidden=mode!=='reset';$('newPasswordForm').hidden=mode!=='new';notice('authMessage');screen('auth')}
+function setPasswordVisibility(visible){
+ const input=$('password'),button=$('togglePassword');
+ input.type=visible?'text':'password';
+ button.textContent=visible?'隐藏':'显示';
+ button.setAttribute('aria-pressed',String(visible));
+ button.setAttribute('aria-label',visible?'隐藏密码':'显示密码');
+}
+function authView(mode){setPasswordVisibility(false);$('authTitle').textContent=mode==='reset'?'重设密码':mode==='new'?'设置新密码':'员工登录';$('authDescription').textContent=mode==='reset'?'密码重设邮件将发送至授权邮箱。':mode==='new'?'设置你在系统中使用的密码。':'请使用已授权的邮箱和密码。';$('loginForm').hidden=mode!=='login';$('recoveryForm').hidden=mode!=='reset';$('newPasswordForm').hidden=mode!=='new';notice('authMessage');screen('auth')}
 function status(row){if(row.handled)return 'handled';const days=daysLeft(row.expiry_date);if(days<0)return 'expired';if(days===0)return 'today';if(days<=30)return 'soon';return 'normal'}
 function statusText(row){const s=status(row),days=daysLeft(row.expiry_date);return s==='handled'?'已处理':s==='expired'?'已过期 '+Math.abs(days)+' 天':s==='today'?'今天到期':s==='soon'?'剩余 '+days+' 天':'剩余 '+days+' 天'}
 function statusMatches(row,filter){const s=status(row);return filter==='all'||(filter==='soon'&&['today','soon'].includes(s))||(filter==='pending'&&!row.handled)||s===filter}
@@ -338,7 +346,8 @@ async function checkAccess(nextSession){
  }catch(error){if(check!==accessRequest)return;$('deniedText').textContent='无法验证云端权限，请确认数据库已经配置。'+(error.message?'（'+error.message+'）':'');screen('denied')}
 }
 function authBusy(form,value){form.querySelectorAll('button,input').forEach(el=>el.disabled=value)}
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();authBusy(e.target,true);notice('authMessage');try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value=''}catch(error){notice('authMessage','登录失败：'+error.message,'error')}finally{authBusy(e.target,false)}});
+$('togglePassword').onclick=()=>setPasswordVisibility($('password').type==='password');
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();authBusy(e.target,true);notice('authMessage');try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';setPasswordVisibility(false)}catch(error){notice('authMessage','登录失败：'+error.message,'error')}finally{authBusy(e.target,false)}});
 $('forgot').onclick=()=>{$('recoveryEmail').value=$('email').value;authView('reset')};
 document.querySelector('.back-login').onclick=()=>authView('login');
 $('recoveryForm').addEventListener('submit',async e=>{e.preventDefault();authBusy(e.target,true);notice('authMessage');try{const {error}=await client.auth.resetPasswordForEmail($('recoveryEmail').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw error;notice('authMessage','如邮箱已登记，请检查收件箱或垃圾邮件，并打开重设链接。','success')}catch(error){notice('authMessage','暂时无法发送邮件：'+error.message,'error')}finally{authBusy(e.target,false)}});
