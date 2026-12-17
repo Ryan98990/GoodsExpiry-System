@@ -3,6 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+try {
+ const url = new URL(window.location.href);
+ if (url.searchParams.get('utm_source') === 'chatgpt.com') {
+  url.searchParams.delete('utm_source');
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+ }
+} catch (_) { /* Continue opening the system even if URL cleanup is unavailable. */ }
+</script>
 <title>货物到期记录管理系统 | 华邦市场</title>
 <style>
 :root{--navy:#142b54;--blue:#245cba;--blue2:#16458f;--ink:#172b45;--muted:#62738c;--line:#dce5ef;--bg:#f0f4f9;--white:#fff;--red:#b72c3c;--orange:#a85b0a;--green:#22764b;--shadow:0 8px 26px #142b540c}
