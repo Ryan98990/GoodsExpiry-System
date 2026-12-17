@@ -54,11 +54,11 @@ header{background:rgba(17,25,35,.91);border-bottom:1px solid rgba(155,177,204,.2
 .lot-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
 .lot-heading strong{font-size:14px;color:#e5eef9}.lot-summary{font-size:13px;font-weight:700;color:#bcd8f7}
 .expiry-lots{display:grid;gap:9px}.expiry-lot{display:grid;grid-template-columns:minmax(140px,1.15fr) minmax(75px,.65fr) minmax(75px,.65fr) minmax(95px,.75fr) minmax(98px,.85fr) auto;gap:10px;align-items:end;padding:11px;background:rgba(35,49,67,.65);border:1px solid rgba(155,177,204,.22);border-radius:8px}
-.expiry-lot .field label{font-size:12px}.expiry-lot .lot-remove{min-height:43px}
+.expiry-lot{align-items:start}.expiry-lot .field label{font-size:12px}.expiry-lot .lot-remove{min-height:43px;margin-top:24px}.other-unit-custom{margin-top:7px}
 .lot-toolbar{display:flex;align-items:center;gap:9px;margin-top:10px}.lot-toolbar .btn{color:#cce2ff;border-color:#6997cc}
 @media(max-width:1000px){.batch-fields{grid-template-columns:1fr 1fr 1fr}.batch-fields .name-field{grid-column:auto}}
 @media(max-width:800px){.expiry-lot{grid-template-columns:1fr 1fr 1fr}.expiry-lot .lot-remove{justify-self:end;min-width:70px}}
-@media(max-width:620px){.batch-fields{grid-template-columns:1fr 1fr}.batch-fields .name-field{grid-column:1/-1}.expiry-lot{grid-template-columns:1fr 1fr}.expiry-lot .expiry-field{grid-column:1/-1}.expiry-lot .lot-remove{grid-column:1/-1;justify-self:end}.lot-heading{align-items:flex-start}}
+@media(max-width:620px){.batch-fields{grid-template-columns:1fr 1fr}.batch-fields .name-field{grid-column:1/-1}.expiry-lot{grid-template-columns:1fr 1fr}.expiry-lot .expiry-field{grid-column:1/-1}.expiry-lot .lot-remove{grid-column:1/-1;justify-self:end;margin-top:0}.lot-heading{align-items:flex-start}}
 @media(max-width:380px){.batch-fields{grid-template-columns:1fr}.batch-fields .name-field{grid-column:auto}.expiry-lot{gap:7px;padding:8px}}
 </style>
 </head>
@@ -118,7 +118,7 @@ header{background:rgba(17,25,35,.91);border-bottom:1px solid rgba(155,177,204,.2
     <div class="section-head"><div><h2 id="formTitle">批量记录到期货物</h2><p class="sub" id="entryDescription">选择记录日期，每种货物可添加多个到期批次，最后一次保存。</p></div></div>
     <form id="goodsForm">
      <div class="batch-date"><div class="field"><label for="recordDate">记录日期 <span class="required">*</span></label><input id="recordDate" type="date" required></div><p class="sub" id="batchDateHint">所有货物使用此记录日期，每种货物可登记多个不同到期日期。</p></div>
-     <div id="goodsRows" class="batch-rows"></div><datalist id="otherUnitOptions"><option value="包"><option value="件"><option value="瓶"><option value="支"><option value="袋"><option value="罐"></datalist>
+     <div id="goodsRows" class="batch-rows"></div>
      <div class="batch-toolbar" id="batchToolbar"><button id="addGoodsRow" type="button" class="btn">＋ 添加货物</button><span id="batchCount" class="sub" role="status">1 种货物 · 1 个到期批次</span></div>
      <div class="form-actions"><button id="clearForm" type="button" class="btn">清空表单</button><button id="cancelEdit" type="button" class="btn" hidden>取消编辑</button><button id="saveGoods" type="submit" class="btn primary">保存全部（1 条）</button></div>
     </form>
@@ -180,12 +180,22 @@ function render(){renderStats();renderDateOptions();renderList()}
 function selectDate(date){selectedDate=date;render()}
 function tab(name){document.querySelectorAll('.tab').forEach(btn=>{btn.classList.toggle('active',btn.dataset.tab===name);btn.setAttribute('aria-selected',String(btn.dataset.tab===name))});$('records').hidden=name!=='records';$('entry').hidden=name!=='entry';if(name==='records')render()}
 const MAX_BATCH=100, MAX_QTY=2147483647;
+const OTHER_UNITS=['包','件','瓶','支','袋','罐','盒','个','条','卷','套','扎','板','提','片','粒','公斤','克','升','毫升'];
+const CUSTOM_UNIT='__custom__';
 let rowSerial=0, lotSerial=0;
 function batchRows(){return Array.from($('goodsRows').querySelectorAll('.batch-row'))}
 function lotsOf(row){return Array.from(row.querySelectorAll('.expiry-lot'))}
 function totalLots(){return batchRows().reduce((a,r)=>a+lotsOf(r).length,0)}
 function fieldValue(el,key){const f=el.querySelector('[data-field="'+key+'"]');return f?f.value:''}
-function readLot(lot){return {expiry_date:fieldValue(lot,'expiry_date'),box_qty:Number(fieldValue(lot,'box_qty')),bucket_qty:Number(fieldValue(lot,'bucket_qty')),other_qty:Number(fieldValue(lot,'other_qty')),other_unit:fieldValue(lot,'other_unit').trim()}}
+function readOtherUnit(lot){
+ const choice=fieldValue(lot,'other_unit_choice');
+ return (choice===CUSTOM_UNIT?fieldValue(lot,'other_unit_custom'):choice).trim();
+}
+function syncOtherUnit(lot){
+ const custom=lot.querySelector('[data-field="other_unit_custom"]'),show=fieldValue(lot,'other_unit_choice')===CUSTOM_UNIT;
+ custom.hidden=!show;custom.required=show;
+}
+function readLot(lot){return {expiry_date:fieldValue(lot,'expiry_date'),box_qty:Number(fieldValue(lot,'box_qty')),bucket_qty:Number(fieldValue(lot,'bucket_qty')),other_qty:Number(fieldValue(lot,'other_qty')),other_unit:readOtherUnit(lot)}}
 function readProduct(row){return {goods_name:fieldValue(row,'goods_name').trim(),goods_code:fieldValue(row,'goods_code').trim(),storage_location:fieldValue(row,'storage_location').trim(),note:fieldValue(row,'note').trim(),lots:lotsOf(row).map(readLot)}}
 function updateBatchUI(){
  const list=batchRows(),edit=!!editingId,count=totalLots();
@@ -214,10 +224,12 @@ function addLot(row,values={}){
  <div class="field"><label for="${id('boxes')}">箱数</label><input id="${id('boxes')}" data-field="box_qty" type="number" min="0" max="2147483647" step="1" value="0" required></div>
  <div class="field"><label for="${id('buckets')}">桶数</label><input id="${id('buckets')}" data-field="bucket_qty" type="number" min="0" max="2147483647" step="1" value="0" required></div>
  <div class="field"><label for="${id('other')}">其他数量</label><input id="${id('other')}" data-field="other_qty" type="number" min="0" max="2147483647" step="1" value="0" required></div>
- <div class="field"><label for="${id('otherUnit')}">其他单位</label><input id="${id('otherUnit')}" data-field="other_unit" maxlength="30" list="otherUnitOptions" placeholder="包、件等"></div>
+ <div class="field"><label for="${id('otherUnit')}">其他单位</label><select id="${id('otherUnit')}" data-field="other_unit_choice"><option value="">请选择</option>${OTHER_UNITS.map(unit=>`<option value="${unit}">${unit}</option>`).join('')}<option value="${CUSTOM_UNIT}">自定义单位</option></select><input class="other-unit-custom" id="${id('customUnit')}" data-field="other_unit_custom" maxlength="30" aria-label="自定义单位" placeholder="输入其他单位" hidden></div>
  <button type="button" class="btn small danger lot-remove" data-lot-action="remove">移除日期</button>`;
- const initial={expiry_date:values.expiry_date||'',box_qty:p.box_qty||0,bucket_qty:p.bucket_qty||0,other_qty:p.other_qty||0,other_unit:p.other_unit||''};
+ const unit=p.other_unit||'',isCustom=!!unit&&!OTHER_UNITS.includes(unit);
+ const initial={expiry_date:values.expiry_date||'',box_qty:p.box_qty||0,bucket_qty:p.bucket_qty||0,other_qty:p.other_qty||0,other_unit_choice:isCustom?CUSTOM_UNIT:unit,other_unit_custom:isCustom?unit:''};
  lot.querySelectorAll('[data-field]').forEach(input=>{input.value=initial[input.dataset.field];input.disabled=mutating});
+ syncOtherUnit(lot);
  row.querySelector('.expiry-lots').append(lot);return lot
 }
 function addGoodsRow(values={},after=null){
@@ -323,7 +335,8 @@ $('goodsRows').onclick=e=>{
  if(button.dataset.lotAction==='add'){const lot=addLot(row);updateBatchUI();lot?.querySelector('[data-field="expiry_date"]').focus()}
  if(button.dataset.lotAction==='remove'&&lotsOf(row).length>1){button.closest('.expiry-lot')?.remove();updateBatchUI()}
 };
-$('goodsRows').addEventListener('input',e=>{if(['box_qty','bucket_qty','other_qty','other_unit'].includes(e.target.dataset.field))updateBatchUI()});
+$('goodsRows').addEventListener('input',e=>{if(['box_qty','bucket_qty','other_qty','other_unit_custom'].includes(e.target.dataset.field))updateBatchUI()});
+$('goodsRows').addEventListener('change',e=>{if(e.target.dataset.field==='other_unit_choice'){const lot=e.target.closest('.expiry-lot');if(!lot)return;syncOtherUnit(lot);updateBatchUI();if(e.target.value===CUSTOM_UNIT)lot.querySelector('[data-field="other_unit_custom"]').focus()}});
 $('goodsForm').addEventListener('submit',async e=>{
  e.preventDefault();if(mutating||!authorized)return;
  const recordDate=$('recordDate').value;
