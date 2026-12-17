@@ -710,17 +710,49 @@ function openStaffForm(member=null){
  $('staffEmail').focus();
 }
 function renderStaffList(){
- if(!canAdmin){$('staffList').replaceChildren();return}
+ if(!canAdmin){
+  $('staffList').replaceChildren();
+  return;
+ }
  if(!$('staffFormPanel').hidden)syncStaffForm();
  const list=$('staffList');
- if(staffLoading&&!staffRows.length){list.textContent=tr('正在载入…');return}
- if(!staffRows.length){list.innerHTML='<p class="sub">'+escapeHtml(tr('暂无员工'))+'</p>';return}
+
+ if(staffLoading&&!staffRows.length){
+  list.textContent=tr('正在载入…');
+  return;
+ }
+
+ if(!staffRows.length){
+  list.innerHTML='<p class="sub">'+escapeHtml(tr('暂无员工'))+'</p>';
+  return;
+ }
+
  list.innerHTML=staffRows.map((m,index)=>{
   const status=m.admin?'管理员':!m.enabled?'已停用':!m.confirmed?'邮箱未确认':'正常使用';
   const allowed=STAFF_PERMISSION_KEYS.filter(key=>m[key]).map(key=>tr(STAFF_PERMISSION_LABELS[key]));
   const summary=m.admin?tr('所有权限'):allowed.length?allowed.join(' · '):tr('仅查看');
-  return '<div class="staff-row"><div><div class="staff-email">'+escapeHtml([m.full_name,m.username,m.email].filter(Boolean).join(' · '))+'</div><div class="staff-meta">'+escapeHtml(tr(status))+' · '+escapeHtml(summary)+'</div></div>'+
-   (m.admin?'':'<div class="actions"><button type="button" class="btn small" data-staff-edit="'+index+'" '+(staffBusy?'disabled':'')+'>'+escapeHtml(tr('编辑'))+'</button><button type="button" class="btn small" style="background:#922b35;color:white" data-staff-delete="'+index+'" '+(staffBusy?'disabled':'')+'>'+escapeHtml(tr('删除员工'))+'</button></div>')+'</div>';
+  const name=escapeHtml([m.full_name,m.username,m.email].filter(Boolean).join(' · '));
+  const disabled=staffBusy?'disabled':'';
+
+  const buttons=m.admin?'':`
+   <div class="actions">
+    <button type="button" class="btn small" data-staff-edit="${index}" ${disabled}>
+     ${escapeHtml(tr('编辑'))}
+    </button>
+    <button type="button" class="btn small" style="background:#922b35;color:white" data-staff-delete="${index}" ${disabled}>
+     ${escapeHtml(tr('删除员工'))}
+    </button>
+   </div>`;
+
+  return `
+   <div class="staff-row">
+    <div>
+     <div class="staff-email">${name}</div>
+     <div class="staff-meta">${escapeHtml(tr(status))} · ${escapeHtml(summary)}</div>
+    </div>
+    ${buttons}
+   </div>`;
+ }).join('');
 }
 async function loadStaff(){
  if(!canAdmin||!authorized||staffBusy)return false;
