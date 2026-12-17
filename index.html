@@ -739,6 +739,9 @@ function renderStaffList(){
     <button type="button" class="btn small" data-staff-edit="${index}" ${disabled}>
      ${escapeHtml(tr('编辑'))}
     </button>
+    <button type="button" class="btn small" style="background:#b7791f;color:white" data-staff-reset="${index}" ${disabled}>
+  ${escapeHtml(tr('重置密码'))}
+</button>
     <button type="button" class="btn small" style="background:#922b35;color:white" data-staff-delete="${index}" ${disabled}>
      ${escapeHtml(tr('删除员工'))}
     </button>
@@ -771,6 +774,98 @@ $('staffCancel').onclick=()=>{if(staffBusy)return;$('staffFormPanel').hidden=tru
 $('staffRefresh').onclick=()=>{notice('staffMessage');loadStaff()};
 $('staffMode').onchange=syncStaffForm;
 $('staffList').onclick=async e=>{
+  const reset=e.target.closest('[data-staff-reset]');
+ if(reset){
+  if(!canAdmin||!authorized||staffBusy)return;
+  const member=staffRows[Number(reset.dataset.staffReset)];
+  if(!member||member.admin)return;
+
+  const dialog=document.createElement('dialog');
+  dialog.style.cssText='background:#172033;color:white;border:1px solid #475569;border-radius:16px;padding:24px;width:360px;max-width:90vw';
+
+  dialog.innerHTML=`
+   <form>
+    <h3>重置员工密码</h3>
+    <p id="resetEmployee"></p>
+    <label>新密码（至少12个字符）</label>
+    <input type="password" id="resetNew"
+     autocomplete="new-password" required minlength="12">
+    <br><br>
+    <label>再次确认密码</label>
+    <input type="password" id="resetConfirm"
+     autocomplete="new-password" required minlength="12">
+    <p id="resetError" style="color:#f87171"></p>
+    <div class="actions">
+     <button type="button" class="btn"
+      id="resetCancel">取消</button>
+     <button type="submit" class="btn"
+      style="background:#b7791f;color:white">
+      确认重置
+     </button>
+    </div>
+   </form>`;
+
+  document.body.appendChild(dialog);
+  dialog.querySelector('#resetEmployee').textContent=
+   (member.full_name||member.username||'')+' '+member.email;
+
+  dialog.querySelector('#resetCancel').onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+
+  const userId=session.user.id;
+
+  dialog.querySelector('form').onsubmit=async ev=>{
+   ev.preventDefault();
+   if(!isCurrent(userId)||!canAdmin||!authorized||staffBusy)return;
+
+   const password=dialog.querySelector('#resetNew').value;
+   const confirm=dialog.querySelector('#resetConfirm').value;
+   const msg=dialog.querySelector('#resetError');
+
+   if(password!==confirm){
+    msg.textContent='两次输入的密码不一致！';
+    return;
+   }
+
+   if(password.length<12||new TextEncoder().encode(password).length>72){
+    msg.textContent='密码至少12个字符，最多72字节。';
+    return;
+   }
+
+   const submit=dialog.querySelector('[type="submit"]');
+   submit.disabled=true;
+   submit.textContent='正在重置…';
+   dialog.querySelector('#resetCancel').disabled=true;
+   dialog.oncancel=e=>e.preventDefault();
+
+   try{
+    const {data,error}=await client.functions.invoke(
+     'expiry-staff-reset-password',
+     {body:{email:member.email,password}}
+    );
+
+    if(error||data?.success!==true){
+     msg.textContent='重置失败，请检查权限或密码。';
+     return;
+    }
+
+    dialog.close();
+    if(isCurrent(userId)){
+     notice('staffMessage','员工密码重置成功！','success');
+    }
+   }catch{
+    msg.textContent='连接失败，请稍后重试。';
+   }finally{
+    submit.disabled=false;
+    submit.textContent='确认重置';
+    dialog.querySelector('#resetCancel').disabled=false;
+    dialog.oncancel=null;
+   }
+  };
+
+  dialog.showModal();
+  return;
+ }
  if(!canAdmin||!authorized||staffBusy)return;
 
  const del=e.target.closest('[data-staff-delete]');
