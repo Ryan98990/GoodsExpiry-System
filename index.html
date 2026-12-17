@@ -36,6 +36,17 @@ input::placeholder,textarea::placeholder{color:#9caac0}select option{background:
 /* Match the darker warehouse panels. */
 header{background:rgba(17,25,35,.91);border-bottom:1px solid rgba(155,177,204,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .brand{color:#bdc8d5}.company,.account-email{color:#c3cfdb}
+
+/* Compact multi-item entry, using the existing warehouse theme. */
+.batch-form-card{max-width:none}.batch-date{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin:20px 0 15px}.batch-date .field{width:235px;max-width:100%}.batch-date .sub{padding-bottom:8px;flex:1;min-width:190px}
+.batch-rows{display:grid;gap:12px}.batch-row{padding:15px;background:rgba(18,28,41,.76);border:1px solid rgba(155,177,204,.27);border-radius:10px}
+.batch-row-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.batch-row-title{font-size:14px;color:#e5eef9;font-weight:750}.batch-row-actions{display:flex;gap:7px;flex-wrap:wrap}
+.batch-fields{display:grid;grid-template-columns:minmax(180px,1.7fr) minmax(140px,1.25fr) minmax(115px,1fr) minmax(75px,.6fr) minmax(75px,.65fr) minmax(125px,1fr);gap:11px;align-items:start}
+.batch-fields .note-field{grid-column:1/-1}.batch-fields textarea{min-height:43px}.batch-fields label{font-size:12px}
+.batch-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0}.batch-toolbar .btn{border-color:#6997cc;color:#cce2ff}
+@media(max-width:1000px){.batch-fields{grid-template-columns:1fr 1fr 1fr}.batch-fields .name-field{grid-column:span 2}}
+@media(max-width:620px){.batch-fields{grid-template-columns:1fr 1fr}.batch-fields .name-field{grid-column:1/-1}.batch-date .field{width:100%}.batch-date .sub{padding-bottom:0}.batch-row{padding:12px}}
+@media(max-width:380px){.batch-fields{grid-template-columns:1fr}.batch-fields .name-field{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -90,20 +101,13 @@ header{background:rgba(17,25,35,.91);border-bottom:1px solid rgba(155,177,204,.2
    </div>
   </section>
   <section id="entry" hidden>
-   <div class="card form-card">
-    <div class="section-head"><div><h2 id="formTitle">记录要到期的货物</h2><p class="sub">记录日期为登记当天；到期日期为货物本身的有效期限。</p></div></div>
+   <div class="card form-card batch-form-card">
+    <div class="section-head"><div><h2 id="formTitle">批量记录到期货物</h2><p class="sub" id="entryDescription">选择共同的记录日期，可连续添加多条货物，最后一次保存。</p></div></div>
     <form id="goodsForm">
-     <div class="form-grid">
-      <div class="field"><label for="recordDate">记录日期 <span class="required">*</span></label><input id="recordDate" type="date" required></div>
-      <div class="field"><label for="expiryDate">货物到期日期 <span class="required">*</span></label><input id="expiryDate" type="date" required></div>
-      <div class="field full"><label for="goodsName">货物名称 <span class="required">*</span></label><input id="goodsName" maxlength="200" placeholder="输入货物名称" required></div>
-      <div class="field"><label for="goodsCode">货物编号 / 条码（可选）</label><input id="goodsCode" maxlength="100" placeholder="输入编号或条码"></div>
-      <div class="field"><label for="quantity">数量 <span class="required">*</span></label><input type="number" id="quantity" min="1" max="2147483647" step="1" value="1" required></div>
-      <div class="field"><label for="location">存放位置（可选）</label><input id="location" maxlength="200" placeholder="例如：仓库 A / 货架 3"></div>
-      <div class="field"><label for="unit">数量单位（可选）</label><input id="unit" maxlength="30" placeholder="例如：箱、件、包"></div>
-      <div class="field full"><label for="note">备注（可选）</label><textarea id="note" maxlength="1000" placeholder="批次、处理安排等"></textarea></div>
-     </div>
-     <div class="form-actions"><button id="clearForm" type="button" class="btn">清空表单</button><button id="cancelEdit" type="button" class="btn" hidden>取消编辑</button><button id="saveGoods" type="submit" class="btn primary">保存记录</button></div>
+     <div class="batch-date"><div class="field"><label for="recordDate">记录日期 <span class="required">*</span></label><input id="recordDate" type="date" required></div><p class="sub" id="batchDateHint">本次添加的所有货物使用此记录日期，每条货物的到期日期独立填写。</p></div>
+     <div id="goodsRows" class="batch-rows"></div>
+     <div class="batch-toolbar" id="batchToolbar"><button id="addGoodsRow" type="button" class="btn">＋ 添加货物</button><span id="batchCount" class="sub" role="status">共 1 条货物</span></div>
+     <div class="form-actions"><button id="clearForm" type="button" class="btn">清空表单</button><button id="cancelEdit" type="button" class="btn" hidden>取消编辑</button><button id="saveGoods" type="submit" class="btn primary">保存全部（1 条）</button></div>
     </form>
    </div>
   </section>
@@ -154,9 +158,59 @@ function renderList(){
 function render(){renderStats();renderDateOptions();renderList()}
 function selectDate(date){selectedDate=date;render()}
 function tab(name){document.querySelectorAll('.tab').forEach(btn=>{btn.classList.toggle('active',btn.dataset.tab===name);btn.setAttribute('aria-selected',String(btn.dataset.tab===name))});$('records').hidden=name!=='records';$('entry').hidden=name!=='entry';if(name==='records')render()}
-function resetForm(){editingId=null;editingVersion=null;$('goodsForm').reset();$('recordDate').value=todayISO();$('quantity').value='1';$('formTitle').textContent='记录要到期的货物';$('saveGoods').textContent='保存记录';$('clearForm').hidden=false;$('cancelEdit').hidden=true}
-function startEdit(r){editingId=r.id;editingVersion=r.updated_at;$('recordDate').value=r.record_date;$('expiryDate').value=r.expiry_date;$('goodsName').value=r.goods_name;$('goodsCode').value=r.goods_code||'';$('quantity').value=r.quantity;$('unit').value=r.quantity_unit||'';$('location').value=r.storage_location||'';$('note').value=r.note||'';$('formTitle').textContent='编辑货物记录';$('saveGoods').textContent='保存修改';$('cancelEdit').hidden=false;$('clearForm').hidden=true;tab('entry');$('goodsName').focus()}
-function setBusy(value){mutating=value;for(const id of ['saveGoods','clearForm','cancelEdit','refresh','logout'])$(id).disabled=value;document.querySelectorAll('.tab').forEach(el=>el.disabled=value)}
+const MAX_BATCH=100;
+let rowSerial=0;
+function batchRows(){return Array.from($('goodsRows').querySelectorAll('.batch-row'))}
+function readGoodsRow(row){
+ const val=key=>row.querySelector('[data-field="'+key+'"]').value;
+ return {expiry_date:val('expiry_date'),goods_name:val('goods_name').trim(),goods_code:val('goods_code').trim(),quantity:Number(val('quantity')),quantity_unit:val('quantity_unit').trim(),storage_location:val('storage_location').trim(),note:val('note').trim()}
+}
+function updateBatchUI(){
+ const list=batchRows(),edit=!!editingId;
+ list.forEach((row,i)=>{
+  row.querySelector('.batch-row-title').textContent=edit?'货物信息':'货物 '+(i+1);
+  row.querySelector('.batch-row-actions').hidden=edit;
+  row.querySelector('[data-row-action="remove"]').disabled=mutating||list.length<=1;
+  row.querySelector('[data-row-action="copy"]').disabled=mutating||list.length>=MAX_BATCH;
+ });
+ $('batchToolbar').hidden=edit;$('batchDateHint').hidden=edit;
+ $('batchCount').textContent='共 '+list.length+' 条货物';
+ $('addGoodsRow').disabled=mutating||list.length>=MAX_BATCH;
+ $('saveGoods').textContent=edit?'保存修改':'保存全部（'+list.length+' 条）';
+}
+function addGoodsRow(values={},after=null){
+ if(batchRows().length>=MAX_BATCH)return null;
+ const seq=++rowSerial,id=key=>key+'-'+seq;
+ const row=document.createElement('article');row.className='batch-row';
+ row.innerHTML=`<div class="batch-row-head"><span class="batch-row-title"></span><div class="batch-row-actions"><button type="button" class="btn small" data-row-action="copy">复制本项</button><button type="button" class="btn small danger" data-row-action="remove">移除</button></div></div>
+ <div class="batch-fields">
+  <div class="field name-field"><label for="${id('goodsName')}">货物名称 <span class="required">*</span></label><input id="${id('goodsName')}" data-field="goods_name" maxlength="200" placeholder="输入货物名称" required></div>
+  <div class="field"><label for="${id('expiryDate')}">到期日期 <span class="required">*</span></label><input id="${id('expiryDate')}" data-field="expiry_date" type="date" required></div>
+  <div class="field"><label for="${id('goodsCode')}">货物编号 / 条码</label><input id="${id('goodsCode')}" data-field="goods_code" maxlength="100" placeholder="可选"></div>
+  <div class="field"><label for="${id('quantity')}">数量 <span class="required">*</span></label><input id="${id('quantity')}" data-field="quantity" type="number" min="1" max="2147483647" step="1" value="1" required></div>
+  <div class="field"><label for="${id('unit')}">单位</label><input id="${id('unit')}" data-field="quantity_unit" maxlength="30" placeholder="如：箱"></div>
+  <div class="field"><label for="${id('location')}">存放位置</label><input id="${id('location')}" data-field="storage_location" maxlength="200" placeholder="如：仓库 A"></div>
+  <div class="field note-field"><label for="${id('note')}">备注（可选）</label><textarea id="${id('note')}" data-field="note" maxlength="1000" rows="1" placeholder="批次、处理安排等"></textarea></div>
+ </div>`;
+ row.querySelectorAll('[data-field]').forEach(input=>{const key=input.dataset.field;input.value=values[key]??(key==='quantity'?'1':'');input.disabled=mutating});
+ if(after)after.insertAdjacentElement('afterend',row);else $('goodsRows').append(row);
+ updateBatchUI();return row
+}
+function hasDraft(){
+ return batchRows().length>1||($('recordDate').value&&$('recordDate').value!==todayISO())||batchRows().some(row=>{const r=readGoodsRow(row);return !!(r.goods_name||r.expiry_date||r.goods_code||r.quantity!==1||r.quantity_unit||r.storage_location||r.note)});
+}
+function resetForm(){
+ editingId=null;editingVersion=null;$('goodsForm').reset();$('recordDate').value=todayISO();$('goodsRows').replaceChildren();$('formTitle').textContent='批量记录到期货物';$('entryDescription').textContent='选择共同的记录日期，可连续添加多条货物，最后一次保存。';$('clearForm').hidden=false;$('cancelEdit').hidden=true;addGoodsRow()
+}
+function startEdit(r){
+ if(!editingId&&hasDraft()&&!confirm('尚有未保存的批量记录，确定放弃并编辑已有记录吗？'))return;
+ editingId=r.id;editingVersion=r.updated_at;$('recordDate').value=r.record_date;$('goodsRows').replaceChildren();addGoodsRow(r);$('formTitle').textContent='编辑货物记录';$('entryDescription').textContent='编辑此条已保存的记录。';$('cancelEdit').hidden=false;$('clearForm').hidden=true;tab('entry');batchRows()[0].querySelector('[data-field="goods_name"]').focus()
+}
+function setBusy(value){
+ mutating=value;for(const id of ['refresh','logout'])$(id).disabled=value;
+ $('goodsForm').querySelectorAll('input,textarea,button,select').forEach(el=>el.disabled=value);
+ document.querySelectorAll('.tab').forEach(el=>el.disabled=value);updateBatchUI()
+}
 function isCurrent(userId){return authorized&&session?.user?.id===userId}
 async function loadRows(){
  if(!authorized)return false;
@@ -198,18 +252,33 @@ document.querySelectorAll('.stat').forEach(btn=>btn.onclick=()=>{$('filter').val
 $('search').oninput=renderList;$('filter').onchange=()=>{renderStats();renderList()};
 $('recordDateFilter').onchange=e=>selectDate(e.target.value);
 $('refresh').onclick=async()=>{notice('appMessage');if(await loadRows())notice('appMessage','已更新云端记录。','success')};
-$('clearForm').onclick=resetForm;$('cancelEdit').onclick=()=>{resetForm();tab('records')};
+$('clearForm').onclick=()=>{if(!hasDraft()||confirm('确定清空本次所有未保存的货物吗？'))resetForm()};
+$('cancelEdit').onclick=()=>{resetForm();tab('records')};
+$('addGoodsRow').onclick=()=>{if(mutating||editingId)return;const row=addGoodsRow();row?.querySelector('[data-field="goods_name"]').focus()};
+$('goodsRows').onclick=e=>{
+ const button=e.target.closest('[data-row-action]');if(!button||mutating||editingId)return;
+ const row=button.closest('.batch-row');if(!row)return;
+ if(button.dataset.rowAction==='remove'&&batchRows().length>1){row.remove();updateBatchUI()}
+ if(button.dataset.rowAction==='copy'){const copy=addGoodsRow(readGoodsRow(row),row);copy?.querySelector('[data-field="goods_name"]').focus()}
+};
 $('goodsForm').addEventListener('submit',async e=>{
  e.preventDefault();if(mutating||!authorized)return;
- const payload={record_date:$('recordDate').value,expiry_date:$('expiryDate').value,goods_name:$('goodsName').value.trim(),goods_code:$('goodsCode').value.trim(),quantity:Number($('quantity').value),quantity_unit:$('unit').value.trim(),storage_location:$('location').value.trim(),note:$('note').value.trim()};
- if(!payload.goods_name||!Number.isInteger(payload.quantity)||payload.quantity<1){notice('appMessage','请填写货物名称与有效数量。','error');return}
- const userId=session.user.id, id=editingId, version=editingVersion;setBusy(true);notice('appMessage');
+ const recordDate=$('recordDate').value,list=batchRows(),payloads=list.map(row=>({...readGoodsRow(row),record_date:recordDate}));
+ if(!recordDate||!payloads.length||payloads.length>MAX_BATCH){notice('appMessage','请确认记录日期和货物数量。','error');return}
+ const invalid=payloads.findIndex(p=>!p.goods_name||!p.expiry_date||!Number.isInteger(p.quantity)||p.quantity<1||p.quantity>2147483647);
+ if(invalid!==-1){notice('appMessage','请检查第 '+(invalid+1)+' 条货物的名称、到期日期与数量。','error');list[invalid].querySelector('[data-field="goods_name"]').focus();return}
+ const userId=session.user.id,id=editingId,version=editingVersion;setBusy(true);notice('appMessage');
  try{
-  const query=id?client.from('expiry_goods').update(payload).eq('id',id).eq('updated_at',version):client.from('expiry_goods').insert(payload);
-  const {data,error}=await query.select('id').maybeSingle();
-  if(error)throw error;if(!data)throw new Error('记录已被其他员工修改，请刷新后再试。');
-  if(!isCurrent(userId))return;resetForm();$('search').value='';$('filter').value='all';selectDate(payload.record_date);tab('records');const ok=await loadRows();
-  if(isCurrent(userId))notice('appMessage',ok?'货物记录已保存到云端。':'货物已保存，但列表读取失败，请刷新。',ok?'success':'error')
+  if(id){
+   const {data,error}=await client.from('expiry_goods').update(payloads[0]).eq('id',id).eq('updated_at',version).select('id').maybeSingle();
+   if(error)throw error;if(!data)throw new Error('记录已被其他员工修改，请刷新后再试。');
+  }else{
+   const {data,error}=await client.from('expiry_goods').insert(payloads).select('id');
+   if(error)throw error;
+   if(!Array.isArray(data)||data.length!==payloads.length){if(isCurrent(userId))notice('appMessage','云端返回的保存结果不明确，请先返回记录页刷新核对，避免重复提交。','error');return}
+  }
+  if(!isCurrent(userId))return;const count=payloads.length;resetForm();$('search').value='';$('filter').value='all';selectDate(recordDate);tab('records');const ok=await loadRows();
+  if(isCurrent(userId))notice('appMessage',ok?(id?'货物修改已保存到云端。':'已将 '+count+' 条货物记录保存到云端。'):'货物已保存，但列表读取失败，请刷新。',ok?'success':'error')
  }catch(error){if(isCurrent(userId))notice('appMessage','保存失败：'+error.message,'error')}finally{if(isCurrent(userId))setBusy(false)}
 });
 $('recordList').onclick=async e=>{
