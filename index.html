@@ -53,12 +53,12 @@ header{background:rgba(17,25,35,.91);border-bottom:1px solid rgba(155,177,204,.2
 .lot-area{margin-top:16px;padding-top:13px;border-top:1px solid rgba(155,177,204,.23)}
 .lot-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
 .lot-heading strong{font-size:14px;color:#e5eef9}.lot-summary{font-size:13px;font-weight:700;color:#bcd8f7}
-.expiry-lots{display:grid;gap:9px}.expiry-lot{display:grid;grid-template-columns:minmax(140px,1.15fr) minmax(75px,.65fr) minmax(75px,.65fr) minmax(95px,.75fr) minmax(98px,.85fr) auto;gap:10px;align-items:end;padding:11px;background:rgba(35,49,67,.65);border:1px solid rgba(155,177,204,.22);border-radius:8px}
-.expiry-lot{align-items:start}.expiry-lot .field label{font-size:12px}.expiry-lot .lot-remove{min-height:43px;margin-top:24px}.other-unit-custom{margin-top:7px}
+.expiry-lots{display:grid;gap:9px}.expiry-lot{display:grid;grid-template-columns:minmax(150px,1fr) minmax(290px,2fr) auto;gap:10px;align-items:end;padding:11px;background:rgba(35,49,67,.65);border:1px solid rgba(155,177,204,.22);border-radius:8px}
+.expiry-lot{align-items:start}.expiry-lot .field label{font-size:12px}.expiry-lot .lot-remove{min-height:43px;margin-top:24px}.other-unit-custom{margin-top:7px}.quantity-list{display:grid;gap:9px}.quantity-row{display:grid;grid-template-columns:minmax(80px,1fr) minmax(110px,1.25fr) 54px;gap:10px;align-items:start}.quantity-row .qty-remove{min-height:43px;margin-top:24px;padding:7px 5px}.quantity-group .qty-add{margin-top:8px;border-color:#6997cc;color:#cce2ff}.quantity-group .qty-remove[hidden]{display:block!important;visibility:hidden;pointer-events:none}
 .lot-toolbar{display:flex;align-items:center;gap:9px;margin-top:10px}.lot-toolbar .btn{color:#cce2ff;border-color:#6997cc}
 @media(max-width:1000px){.batch-fields{grid-template-columns:1fr 1fr 1fr}.batch-fields .name-field{grid-column:auto}}
-@media(max-width:800px){.expiry-lot{grid-template-columns:1fr 1fr 1fr}.expiry-lot .lot-remove{justify-self:end;min-width:70px}}
-@media(max-width:620px){.batch-fields{grid-template-columns:1fr 1fr}.batch-fields .name-field{grid-column:1/-1}.expiry-lot{grid-template-columns:1fr 1fr}.expiry-lot .expiry-field{grid-column:1/-1}.expiry-lot .lot-remove{grid-column:1/-1;justify-self:end;margin-top:0}.lot-heading{align-items:flex-start}}
+@media(max-width:850px){.expiry-lot{grid-template-columns:1fr 1fr}.quantity-group{grid-column:1/-1;grid-row:2}.expiry-lot .lot-remove{justify-self:end;min-width:70px}}
+@media(max-width:620px){.batch-fields{grid-template-columns:1fr 1fr}.batch-fields .name-field{grid-column:1/-1}.expiry-lot{grid-template-columns:1fr}.expiry-lot .expiry-field{grid-column:1/-1}.expiry-lot .lot-remove{grid-column:1/-1;justify-self:end;margin-top:0}.quantity-row{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 50px;gap:7px}.lot-heading{align-items:flex-start}}
 @media(max-width:380px){.batch-fields{grid-template-columns:1fr}.batch-fields .name-field{grid-column:auto}.expiry-lot{gap:7px;padding:8px}}
 </style>
 </head>
@@ -180,57 +180,69 @@ function render(){renderStats();renderDateOptions();renderList()}
 function selectDate(date){selectedDate=date;render()}
 function tab(name){document.querySelectorAll('.tab').forEach(btn=>{btn.classList.toggle('active',btn.dataset.tab===name);btn.setAttribute('aria-selected',String(btn.dataset.tab===name))});$('records').hidden=name!=='records';$('entry').hidden=name!=='entry';if(name==='records')render()}
 const MAX_BATCH=100, MAX_QTY=2147483647;
-const OTHER_UNITS=['包','件','瓶','支','袋','罐','盒','个','条','卷','套','扎','板','提','片','粒','公斤','克','升','毫升'];
+const UNITS=['箱','桶','包','件','瓶','支','袋','罐','盒','个','条','卷','套','扎','板','提','片','粒','公斤','克','升','毫升'];
+const MAX_QUANTITY_LINES=3;
 const CUSTOM_UNIT='__custom__';
-let rowSerial=0, lotSerial=0;
+let rowSerial=0, lotSerial=0, qtySerial=0;
 function batchRows(){return Array.from($('goodsRows').querySelectorAll('.batch-row'))}
 function lotsOf(row){return Array.from(row.querySelectorAll('.expiry-lot'))}
 function totalLots(){return batchRows().reduce((a,r)=>a+lotsOf(r).length,0)}
 function fieldValue(el,key){const f=el.querySelector('[data-field="'+key+'"]');return f?f.value:''}
-function readOtherUnit(lot){
- const choice=fieldValue(lot,'other_unit_choice');
- return (choice===CUSTOM_UNIT?fieldValue(lot,'other_unit_custom'):choice).trim();
+function quantitiesOf(lot){return Array.from(lot.querySelectorAll('.quantity-row'))}
+function readQuantity(entry){
+ const choice=fieldValue(entry,'unit_choice');
+ return {qty:Number(fieldValue(entry,'qty')),unit:(choice===CUSTOM_UNIT?fieldValue(entry,'unit_custom'):choice).trim()};
 }
-function syncOtherUnit(lot){
- const custom=lot.querySelector('[data-field="other_unit_custom"]'),show=fieldValue(lot,'other_unit_choice')===CUSTOM_UNIT;
+function syncUnit(entry){
+ const custom=entry.querySelector('[data-field="unit_custom"]'),show=fieldValue(entry,'unit_choice')===CUSTOM_UNIT;
  custom.hidden=!show;custom.required=show;
 }
-function readLot(lot){return {expiry_date:fieldValue(lot,'expiry_date'),box_qty:Number(fieldValue(lot,'box_qty')),bucket_qty:Number(fieldValue(lot,'bucket_qty')),other_qty:Number(fieldValue(lot,'other_qty')),other_unit:readOtherUnit(lot)}}
+function readLot(lot){return {expiry_date:fieldValue(lot,'expiry_date'),quantities:quantitiesOf(lot).map(readQuantity)}}
 function readProduct(row){return {goods_name:fieldValue(row,'goods_name').trim(),goods_code:fieldValue(row,'goods_code').trim(),storage_location:fieldValue(row,'storage_location').trim(),note:fieldValue(row,'note').trim(),lots:lotsOf(row).map(readLot)}}
 function updateBatchUI(){
  const list=batchRows(),edit=!!editingId,count=totalLots();
  list.forEach((row,i)=>{
   const lots=lotsOf(row), product=readProduct(row), sums=new Map();
-  product.lots.forEach(l=>{if(l.box_qty>0)sums.set('箱',(sums.get('箱')||0)+l.box_qty);if(l.bucket_qty>0)sums.set('桶',(sums.get('桶')||0)+l.bucket_qty);if(l.other_qty>0)sums.set(l.other_unit||'（其他）',(sums.get(l.other_unit||'（其他）')||0)+l.other_qty)});
+  product.lots.forEach(l=>l.quantities.forEach(({qty,unit})=>{if(qty>0)sums.set(unit||'（未选单位）',(sums.get(unit||'（未选单位）')||0)+qty)}));
   row.querySelector('.batch-row-title').textContent=edit?'货物信息':'货物 '+(i+1);
   row.querySelector('.batch-row-actions').hidden=edit;
   row.querySelector('[data-row-action="remove"]').disabled=mutating||list.length<=1;
   row.querySelector('[data-row-action="copy"]').disabled=mutating||count+lots.length>MAX_BATCH;
   row.querySelector('.lot-toolbar').hidden=edit;
   row.querySelector('[data-lot-action="add"]').disabled=mutating||count>=MAX_BATCH;
-  row.querySelector('.lot-summary').textContent='合计：'+([...sums].map(([u,q])=>q+' '+u).join(' · ')||'0 箱 · 0 桶');
-  lots.forEach((lot,j)=>{const rm=lot.querySelector('[data-lot-action="remove"]');rm.disabled=mutating||lots.length<=1;rm.hidden=edit;rm.setAttribute('aria-label','移除第 '+(j+1)+' 个到期日期')});
+  row.querySelector('.lot-summary').textContent='合计：'+([...sums].map(([u,q])=>q+' '+u).join(' · ')||'0');
+  lots.forEach((lot,j)=>{const rm=lot.querySelector('[data-lot-action="remove"]');rm.disabled=mutating||lots.length<=1;rm.hidden=edit;rm.setAttribute('aria-label','移除第 '+(j+1)+' 个到期日期');
+   const quantities=quantitiesOf(lot);
+   lot.querySelector('[data-qty-action="add"]').disabled=mutating||quantities.length>=MAX_QUANTITY_LINES;
+   quantities.forEach((entry,k)=>{const btn=entry.querySelector('[data-qty-action="remove"]');btn.hidden=quantities.length<=1;btn.disabled=mutating||quantities.length<=1;btn.setAttribute('aria-label','移除第 '+(k+1)+' 个数量')});
+  });
  });
  $('batchToolbar').hidden=edit;$('batchDateHint').hidden=edit;
  $('batchCount').textContent=list.length+' 种货物 · '+count+' 个到期批次';
  $('addGoodsRow').disabled=mutating||count>=MAX_BATCH;
  $('saveGoods').textContent=edit?'保存修改':'保存全部（'+count+' 条）';
 }
+function addQuantity(lot,values={}){
+ if(quantitiesOf(lot).length>=MAX_QUANTITY_LINES)return null;
+ const seq=++qtySerial,id=key=>key+'-qty-'+seq,entry=document.createElement('div');entry.className='quantity-row';
+ entry.innerHTML=`<div class="field"><label for="${id('qty')}">数量 <span class="required">*</span></label><input id="${id('qty')}" data-field="qty" type="number" min="0" max="2147483647" step="1" value="0" required></div>
+ <div class="field"><label for="${id('unit')}">单位</label><select id="${id('unit')}" data-field="unit_choice"><option value="">请选择单位</option>${UNITS.map(unit=>`<option value="${unit}">${unit}</option>`).join('')}<option value="${CUSTOM_UNIT}">自定义单位</option></select><input class="other-unit-custom" id="${id('customUnit')}" data-field="unit_custom" maxlength="30" aria-label="自定义单位" placeholder="输入其他单位" hidden></div>
+ <button type="button" class="btn small danger qty-remove" data-qty-action="remove">移除</button>`;
+ const unit=values.unit||'',custom=!!unit&&!UNITS.includes(unit),initial={qty:values.qty||0,unit_choice:custom?CUSTOM_UNIT:unit,unit_custom:custom?unit:''};
+ entry.querySelectorAll('[data-field]').forEach(input=>{input.value=initial[input.dataset.field];input.disabled=mutating});
+ syncUnit(entry);lot.querySelector('.quantity-list').append(entry);return entry;
+}
 function addLot(row,values={}){
  if(totalLots()>=MAX_BATCH)return null;
  const seq=++lotSerial,id=key=>key+'-lot-'+seq,lot=document.createElement('div');lot.className='expiry-lot';
- const p=values.box_qty!==undefined||values.other_qty!==undefined?values:quantityParts(values);
  lot.innerHTML=`<div class="field expiry-field"><label for="${id('expiry')}">到期日期 <span class="required">*</span></label><input id="${id('expiry')}" data-field="expiry_date" type="date" required></div>
- <div class="field"><label for="${id('boxes')}">箱数</label><input id="${id('boxes')}" data-field="box_qty" type="number" min="0" max="2147483647" step="1" value="0" required></div>
- <div class="field"><label for="${id('buckets')}">桶数</label><input id="${id('buckets')}" data-field="bucket_qty" type="number" min="0" max="2147483647" step="1" value="0" required></div>
- <div class="field"><label for="${id('other')}">其他数量</label><input id="${id('other')}" data-field="other_qty" type="number" min="0" max="2147483647" step="1" value="0" required></div>
- <div class="field"><label for="${id('otherUnit')}">其他单位</label><select id="${id('otherUnit')}" data-field="other_unit_choice"><option value="">请选择</option>${OTHER_UNITS.map(unit=>`<option value="${unit}">${unit}</option>`).join('')}<option value="${CUSTOM_UNIT}">自定义单位</option></select><input class="other-unit-custom" id="${id('customUnit')}" data-field="other_unit_custom" maxlength="30" aria-label="自定义单位" placeholder="输入其他单位" hidden></div>
+ <div class="quantity-group"><div class="quantity-list"></div><button type="button" class="btn small qty-add" data-qty-action="add">＋ 添加数量</button></div>
  <button type="button" class="btn small danger lot-remove" data-lot-action="remove">移除日期</button>`;
- const unit=p.other_unit||'',isCustom=!!unit&&!OTHER_UNITS.includes(unit);
- const initial={expiry_date:values.expiry_date||'',box_qty:p.box_qty||0,bucket_qty:p.bucket_qty||0,other_qty:p.other_qty||0,other_unit_choice:isCustom?CUSTOM_UNIT:unit,other_unit_custom:isCustom?unit:''};
- lot.querySelectorAll('[data-field]').forEach(input=>{input.value=initial[input.dataset.field];input.disabled=mutating});
- syncOtherUnit(lot);
- row.querySelector('.expiry-lots').append(lot);return lot
+ const expiry=lot.querySelector('[data-field="expiry_date"]');expiry.value=values.expiry_date||'';expiry.disabled=mutating;
+ const p=values.box_qty!==undefined||values.other_qty!==undefined?values:quantityParts(values);
+ const quantities=Array.isArray(values.quantities)?values.quantities:[{qty:p.box_qty,unit:'箱'},{qty:p.bucket_qty,unit:'桶'},{qty:p.other_qty,unit:p.other_unit||''}].filter(v=>v.qty>0);
+ (quantities.length?quantities:[{}]).forEach(value=>addQuantity(lot,value));
+ row.querySelector('.expiry-lots').append(lot);return lot;
 }
 function addGoodsRow(values={},after=null){
  const desired=Array.isArray(values.lots)&&values.lots.length?values.lots:[values];
@@ -249,7 +261,7 @@ function addGoodsRow(values={},after=null){
  desired.forEach(lot=>addLot(row,lot));updateBatchUI();return row
 }
 function hasDraft(){
- return batchRows().length>1||totalLots()>1||($('recordDate').value&&$('recordDate').value!==todayISO())||batchRows().some(row=>{const p=readProduct(row);return !!(p.goods_name||p.goods_code||p.storage_location||p.note||p.lots.some(l=>l.expiry_date||l.box_qty||l.bucket_qty||l.other_qty||l.other_unit))});
+ return batchRows().length>1||totalLots()>1||($('recordDate').value&&$('recordDate').value!==todayISO())||batchRows().some(row=>{const p=readProduct(row);return !!(p.goods_name||p.goods_code||p.storage_location||p.note||p.lots.some(l=>l.expiry_date||l.quantities.some(q=>q.qty||q.unit)))});
 }
 function resetForm(){
  editingId=null;editingVersion=null;$('goodsForm').reset();$('recordDate').value=todayISO();$('goodsRows').replaceChildren();$('formTitle').textContent='批量记录到期货物';$('entryDescription').textContent='选择记录日期，每种货物可添加多个到期批次，最后一次保存。';$('clearForm').hidden=false;$('cancelEdit').hidden=true;addGoodsRow()
@@ -273,11 +285,22 @@ function preparePayloads(recordDate){
   for(let j=0;j<p.lots.length;j++){
    const l=p.lots[j],prefix='货物 '+(i+1)+' 的第 '+(j+1)+' 个到期日期：';
    if(!l.expiry_date)throw Error(prefix+'请填写到期日期。');
-   if(![l.box_qty,l.bucket_qty,l.other_qty].every(validQty)||!(l.box_qty||l.bucket_qty||l.other_qty))throw Error(prefix+'请至少填写一种有效数量（非负整数）。');
-   if(l.other_qty>0&&(!l.other_unit||['箱','桶'].includes(l.other_unit)))throw Error(prefix+'请为其他数量填写其他单位（例如包、件）；箱或桶请填写对应栏位。');
-   if(l.other_unit&&!l.other_qty)throw Error(prefix+'已填写其他单位，请填写对应数量，或清空单位。');
-   const q=l.other_qty||l.box_qty||l.bucket_qty,unit=l.other_qty?l.other_unit:l.box_qty?'箱':'桶';
-   payloads.push({record_date:recordDate,goods_name:p.goods_name,goods_code:p.goods_code,storage_location:p.storage_location,note:p.note,expiry_date:l.expiry_date,box_qty:l.box_qty,bucket_qty:l.bucket_qty,quantity:q,quantity_unit:unit});
+   const totals=new Map();
+   for(const {qty,unit} of l.quantities){
+    if(!validQty(qty))throw Error(prefix+'数量必须是有效的非负整数。');
+    if(!qty&&!unit)continue;
+    if(qty<=0||!unit)throw Error(prefix+'请填写大于 0 的数量并选择单位。');
+    if(unit.length>30)throw Error(prefix+'自定义单位不能超过 30 个字符。');
+    const total=(totals.get(unit)||0)+qty;
+    if(!validQty(total))throw Error(prefix+'同一单位的合计数量过大。');
+    totals.set(unit,total);
+   }
+   if(!totals.size)throw Error(prefix+'请至少填写一项数量和单位。');
+   const other=[...totals.keys()].filter(unit=>unit!=='箱'&&unit!=='桶');
+   if(other.length>1)throw Error(prefix+'同一批次可登记箱、桶及一种其他单位。更多其他单位请另添加该日期。');
+   const box_qty=totals.get('箱')||0,bucket_qty=totals.get('桶')||0,other_qty=other.length?totals.get(other[0]):0;
+   const q=other_qty||box_qty||bucket_qty,unit=other_qty?other[0]:box_qty?'箱':'桶';
+   payloads.push({record_date:recordDate,goods_name:p.goods_name,goods_code:p.goods_code,storage_location:p.storage_location,note:p.note,expiry_date:l.expiry_date,box_qty,bucket_qty,quantity:q,quantity_unit:unit});
   }
  }
  return payloads
@@ -327,16 +350,23 @@ $('clearForm').onclick=()=>{if(!hasDraft()||confirm('确定清空本次所有未
 $('cancelEdit').onclick=()=>{resetForm();tab('records')};
 $('addGoodsRow').onclick=()=>{if(mutating||editingId)return;const row=addGoodsRow();row?.querySelector('[data-field="goods_name"]').focus()};
 $('goodsRows').onclick=e=>{
- if(mutating||editingId)return;
- const button=e.target.closest('[data-row-action],[data-lot-action]');if(!button)return;
+ if(mutating)return;
+ const button=e.target.closest('[data-row-action],[data-lot-action],[data-qty-action]');if(!button)return;
  const row=button.closest('.batch-row');if(!row)return;
+ if(button.dataset.qtyAction){
+  const lot=button.closest('.expiry-lot');if(!lot)return;
+  if(button.dataset.qtyAction==='add'){const entry=addQuantity(lot);updateBatchUI();entry?.querySelector('[data-field="qty"]').focus()}
+  if(button.dataset.qtyAction==='remove'&&quantitiesOf(lot).length>1){button.closest('.quantity-row')?.remove();updateBatchUI()}
+  return;
+ }
+ if(editingId)return;
  if(button.dataset.rowAction==='remove'&&batchRows().length>1){row.remove();updateBatchUI()}
  if(button.dataset.rowAction==='copy'){const copy=addGoodsRow(readProduct(row),row);copy?.querySelector('[data-field="goods_name"]').focus()}
  if(button.dataset.lotAction==='add'){const lot=addLot(row);updateBatchUI();lot?.querySelector('[data-field="expiry_date"]').focus()}
  if(button.dataset.lotAction==='remove'&&lotsOf(row).length>1){button.closest('.expiry-lot')?.remove();updateBatchUI()}
 };
-$('goodsRows').addEventListener('input',e=>{if(['box_qty','bucket_qty','other_qty','other_unit_custom'].includes(e.target.dataset.field))updateBatchUI()});
-$('goodsRows').addEventListener('change',e=>{if(e.target.dataset.field==='other_unit_choice'){const lot=e.target.closest('.expiry-lot');if(!lot)return;syncOtherUnit(lot);updateBatchUI();if(e.target.value===CUSTOM_UNIT)lot.querySelector('[data-field="other_unit_custom"]').focus()}});
+$('goodsRows').addEventListener('input',e=>{if(['qty','unit_custom'].includes(e.target.dataset.field))updateBatchUI()});
+$('goodsRows').addEventListener('change',e=>{if(e.target.dataset.field==='unit_choice'){const entry=e.target.closest('.quantity-row');if(!entry)return;syncUnit(entry);updateBatchUI();if(e.target.value===CUSTOM_UNIT)entry.querySelector('[data-field="unit_custom"]').focus()}});
 $('goodsForm').addEventListener('submit',async e=>{
  e.preventDefault();if(mutating||!authorized)return;
  const recordDate=$('recordDate').value;
