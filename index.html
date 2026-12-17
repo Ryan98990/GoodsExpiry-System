@@ -74,6 +74,13 @@ header{background:rgba(17,25,35,.91);border-bottom:1px solid rgba(155,177,204,.2
 header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px}.language-control{grid-column:3;justify-self:end}.language-control select{width:auto;min-width:126px;font-size:13px;padding:8px 10px;min-height:40px;background:#233447;color:#e9f0f8}.account{min-width:0}.password-field input{padding-right:112px}.password-toggle{min-width:72px;max-width:102px}.quantity-row{grid-template-columns:minmax(80px,1fr) minmax(110px,1.25fr) 76px}.qty-remove{overflow-wrap:anywhere}.tab,.stat{overflow-wrap:anywhere}
 @media(max-width:780px){header .content{grid-template-columns:minmax(0,1fr) auto;align-items:start}.language-control{grid-column:2;grid-row:1}.account{grid-column:1/-1;grid-row:2;justify-content:flex-start}.language-control select{min-width:112px;font-size:12px;padding:7px}.headline{font-size:clamp(19px,4.8vw,24px)}.company{font-size:12px}}
 @media(max-width:620px){.quantity-row{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 62px}.quantity-row .qty-remove{font-size:12px}}
+/* Optional per-expiry-date photos. */
+.expiry-lot .photo-field{grid-column:1/-1;margin-top:2px;padding-top:10px;border-top:1px solid rgba(155,177,204,.2)}
+.photo-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.photo-toolbar .sub{margin:0}.photo-count{margin-left:auto;font-size:12px;color:var(--muted)}
+.photo-thumbs,.saved-photo-thumbs{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}.photo-thumbs:empty,.saved-photo-thumbs:empty{display:none}
+.photo-tile{position:relative;width:112px;max-width:100%}.photo-preview{width:112px;height:88px;max-width:100%;background:#202c3a;border:1px solid #52647a;border-radius:8px;overflow:hidden;padding:0;position:relative;color:#bdcbdc;display:grid;place-items:center;font-size:12px;text-align:center}.photo-preview img{height:100%;width:100%;object-fit:cover;position:absolute;inset:0;display:block}.photo-preview img[data-photo-path]:not(.loaded){opacity:0}.photo-preview .photo-placeholder{padding:5px}.photo-preview:hover{border-color:#8ab8ff}.photo-remove{margin-top:5px;min-height:31px;width:100%;font-size:12px;padding:5px 8px}.saved-photo-thumbs .photo-preview{width:92px;height:72px}.saved-photo-label{font-size:12px;color:var(--muted);margin-top:10px}.photo-label{font-size:12px}
+#photoDialog{margin:auto;width:min(92vw,900px);max-width:900px;max-height:92vh;background:#182332;border:1px solid #536177;border-radius:12px;color:var(--ink);padding:16px;overflow:auto}#photoDialog::backdrop{background:rgba(0,0,0,.8)}#photoDialog .photo-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}#photoDialog img{display:block;max-width:100%;max-height:72vh;object-fit:contain;margin:auto}#photoDialog .photo-dialog-status{text-align:center;color:var(--muted);padding:24px}
+@media(max-width:620px){.expiry-lot .photo-field{grid-column:1/-1;grid-row:auto}.photo-preview{width:90px;height:74px}.photo-tile{width:90px}}
 </style>
 </head>
 <body>
@@ -142,13 +149,14 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
  </div>
  <p class="footer" data-i18n="华邦市场（民都鲁）有限公司 · 云端货物记录">华邦市场（民都鲁）有限公司 · 云端货物记录</p>
 </main>
+<dialog id="photoDialog" aria-labelledby="photoDialogTitle"><div class="photo-dialog-head"><h3 id="photoDialogTitle" data-i18n="图片">图片</h3><button type="button" class="btn small" id="closePhotoDialog" data-i18n="关闭">关闭</button></div><p id="photoDialogStatus" class="photo-dialog-status" hidden></p><img id="photoDialogImage" alt="" hidden></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
 const SUPABASE_URL = 'https://prohndzmxgzupokkdmak.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_WnvWNjZoWR02OQdq2ffxFg_YmH7I50E';
 const $ = id => document.getElementById(id);
-const translations = {"货物到期记录管理系统":{"en":"Goods Expiry Management","ms":"Sistem Pengurusan Tarikh Luput Barang"},"货物到期记录管理系统 | 华邦市场":{"en":"Goods Expiry Management | Hua Ban Marketing","ms":"Pengurusan Tarikh Luput Barang | Hua Ban Marketing"},"华邦市场（民都鲁）有限公司":{"en":"Hua Ban Marketing (Bintulu) Sdn Bhd","ms":"Hua Ban Marketing (Bintulu) Sdn Bhd"},"退出登录":{"en":"Log out","ms":"Log keluar"},"正在连接云端系统…":{"en":"Connecting to the cloud…","ms":"Menyambung ke sistem awan…"},"员工登录":{"en":"Staff login","ms":"Log masuk kakitangan"},"请使用已授权的邮箱和密码。":{"en":"Use your authorised email and password.","ms":"Gunakan e-mel dan kata laluan yang dibenarkan."},"邮箱":{"en":"Email","ms":"E-mel"},"密码":{"en":"Password","ms":"Kata laluan"},"显示":{"en":"Show","ms":"Papar"},"隐藏":{"en":"Hide","ms":"Sembunyi"},"显示密码":{"en":"Show password","ms":"Papar kata laluan"},"隐藏密码":{"en":"Hide password","ms":"Sembunyikan kata laluan"},"登录":{"en":"Log in","ms":"Log masuk"},"忘记密码 / 设置密码":{"en":"Forgot / set password","ms":"Lupa / tetapkan kata laluan"},"授权邮箱":{"en":"Authorised email","ms":"E-mel yang dibenarkan"},"发送密码重设邮件":{"en":"Send password reset email","ms":"Hantar e-mel tetapan semula kata laluan"},"返回登录":{"en":"Back to login","ms":"Kembali ke log masuk"},"新密码（至少 8 位）":{"en":"New password (at least 8 characters)","ms":"Kata laluan baharu (sekurang-kurangnya 8 aksara)"},"确认新密码":{"en":"Confirm new password","ms":"Sahkan kata laluan baharu"},"保存密码":{"en":"Save password","ms":"Simpan kata laluan"},"暂无访问权限":{"en":"Access denied","ms":"Akses tidak dibenarkan"},"重新检查":{"en":"Check again","ms":"Semak semula"},"主要分页":{"en":"Main navigation","ms":"Navigasi utama"},"查看日期与记录":{"en":"View dates & records","ms":"Lihat tarikh dan rekod"},"＋ 记录到期货物":{"en":"+ Record expiring goods","ms":"+ Rekod barang hampir luput"},"全部记录统计":{"en":"Record statistics","ms":"Statistik rekod"},"全部货物记录":{"en":"All goods records","ms":"Semua rekod barang"},"已过期（未处理）":{"en":"Expired (pending)","ms":"Luput (belum ditangani)"},"30 天内到期":{"en":"Expiring within 30 days","ms":"Luput dalam 30 hari"},"已处理":{"en":"Handled","ms":"Telah ditangani"},"全部记录日期":{"en":"All record dates","ms":"Semua tarikh rekod"},"正在读取记录…":{"en":"Loading records…","ms":"Memuatkan rekod…"},"刷新":{"en":"Refresh","ms":"Muat semula"},"导出 CSV":{"en":"Export CSV","ms":"Eksport CSV"},"记录日期":{"en":"Record date","ms":"Tarikh rekod"},"全部日期":{"en":"All dates","ms":"Semua tarikh"},"搜索货物":{"en":"Search goods","ms":"Cari barang"},"名称、编号或存放位置":{"en":"Name, code or storage location","ms":"Nama, kod atau lokasi simpanan"},"到期状态":{"en":"Expiry status","ms":"Status luput"},"全部状态":{"en":"All statuses","ms":"Semua status"},"已过期":{"en":"Expired","ms":"Luput"},"超过 30 天":{"en":"More than 30 days","ms":"Lebih daripada 30 hari"},"所有未处理":{"en":"All pending","ms":"Semua belum ditangani"},"批量记录到期货物":{"en":"Record expiring goods in bulk","ms":"Rekod barang hampir luput secara pukal"},"选择记录日期，每种货物可添加多个到期批次，最后一次保存。":{"en":"Select the record date, add expiry batches for each product, then save together.","ms":"Pilih tarikh rekod, tambah kelompok luput bagi setiap barang, kemudian simpan sekali gus."},"所有货物使用此记录日期，每种货物可登记多个不同到期日期。":{"en":"All goods use this record date. Each product can have multiple expiry dates.","ms":"Semua barang menggunakan tarikh rekod ini. Setiap barang boleh mempunyai beberapa tarikh luput."},"＋ 添加货物":{"en":"+ Add goods","ms":"+ Tambah barang"},"清空表单":{"en":"Clear form","ms":"Kosongkan borang"},"取消编辑":{"en":"Cancel editing","ms":"Batal suntingan"},"华邦市场（民都鲁）有限公司 · 云端货物记录":{"en":"Hua Ban Marketing (Bintulu) Sdn Bhd · Cloud goods records","ms":"Hua Ban Marketing (Bintulu) Sdn Bhd · Rekod barang awan"},"重设密码":{"en":"Reset password","ms":"Tetapkan semula kata laluan"},"设置新密码":{"en":"Set new password","ms":"Tetapkan kata laluan baharu"},"密码重设邮件将发送至授权邮箱。":{"en":"A password reset email will be sent to the authorised address.","ms":"E-mel tetapan semula kata laluan akan dihantar ke alamat yang dibenarkan."},"设置你在系统中使用的密码。":{"en":"Set the password for this system.","ms":"Tetapkan kata laluan untuk sistem ini."},"已过期 {n} 天":{"en":"Expired {n} day(s) ago","ms":"Luput {n} hari lalu"},"今天到期":{"en":"Expires today","ms":"Luput hari ini"},"剩余 {n} 天":{"en":"{n} day(s) remaining","ms":"Baki {n} hari"},"{date} 的记录":{"en":"Records for {date}","ms":"Rekod untuk {date}"},"正在读取云端记录…":{"en":"Loading cloud records…","ms":"Memuatkan rekod awan…"},"云端读取失败，请刷新重试。":{"en":"Could not load cloud records. Please refresh.","ms":"Gagal memuatkan rekod awan. Sila muat semula."},"{n} 条货物记录":{"en":"{n} goods record(s)","ms":"{n} rekod barang"},"{n} 条":{"en":"{n} record(s)","ms":"{n} rekod"},"正在载入…":{"en":"Loading…","ms":"Sedang memuatkan…"},"读取失败":{"en":"Loading failed","ms":"Gagal memuatkan"},"这一天没有符合条件的记录":{"en":"No matching records on this date","ms":"Tiada rekod yang sepadan pada tarikh ini"},"没有符合条件的记录":{"en":"No matching records","ms":"Tiada rekod yang sepadan"},"请选择其他日期、调整筛选或新增货物。":{"en":"Choose another date, adjust filters or add goods.","ms":"Pilih tarikh lain, laraskan penapis atau tambah barang."},"编号":{"en":"Code","ms":"Kod"},"到期日期":{"en":"Expiry date","ms":"Tarikh luput"},"数量":{"en":"Quantity","ms":"Kuantiti"},"存放位置":{"en":"Storage location","ms":"Lokasi simpanan"},"备注":{"en":"Notes","ms":"Catatan"},"编辑":{"en":"Edit","ms":"Sunting"},"恢复未处理":{"en":"Mark as pending","ms":"Tandakan belum ditangani"},"标记已处理":{"en":"Mark as handled","ms":"Tandakan telah ditangani"},"删除":{"en":"Delete","ms":"Padam"},"（未选单位）":{"en":"(no unit selected)","ms":"(unit belum dipilih)"},"货物信息":{"en":"Goods details","ms":"Maklumat barang"},"货物 {n}":{"en":"Goods {n}","ms":"Barang {n}"},"合计":{"en":"Total","ms":"Jumlah"},"移除第 {n} 个到期日期":{"en":"Remove expiry date {n}","ms":"Buang tarikh luput {n}"},"移除第 {n} 个数量":{"en":"Remove quantity {n}","ms":"Buang kuantiti {n}"},"{goods} 种货物 · {lots} 个到期批次":{"en":"{goods} product(s) · {lots} expiry batch(es)","ms":"{goods} jenis barang · {lots} kelompok luput"},"保存修改":{"en":"Save changes","ms":"Simpan perubahan"},"保存全部（{n} 条）":{"en":"Save all ({n} records)","ms":"Simpan semua ({n} rekod)"},"旧记录":{"en":"Old record","ms":"Rekod lama"},"单位":{"en":"Unit","ms":"Unit"},"请选择单位":{"en":"Select unit","ms":"Pilih unit"},"移除":{"en":"Remove","ms":"Buang"},"＋ 添加数量":{"en":"+ Add quantity","ms":"+ Tambah kuantiti"},"移除日期":{"en":"Remove date","ms":"Buang tarikh"},"复制货物":{"en":"Duplicate goods","ms":"Salin barang"},"移除货物":{"en":"Remove goods","ms":"Buang barang"},"货物名称":{"en":"Goods name","ms":"Nama barang"},"输入货物名称":{"en":"Enter goods name","ms":"Masukkan nama barang"},"货物编号 / 条码":{"en":"Goods code / barcode","ms":"Kod barang / kod bar"},"可选":{"en":"Optional","ms":"Pilihan"},"如：仓库 A":{"en":"e.g. Warehouse A","ms":"cth. Gudang A"},"备注（该货物各批次共用）":{"en":"Notes (shared across batches)","ms":"Catatan (dikongsi oleh semua kelompok)"},"批次、处理安排等":{"en":"Batch, handling arrangements, etc.","ms":"Kelompok, urusan pengendalian, dll."},"到期日期与数量":{"en":"Expiry dates & quantities","ms":"Tarikh luput dan kuantiti"},"＋ 添加到期日期":{"en":"+ Add expiry date","ms":"+ Tambah tarikh luput"},"尚有未保存的批量记录，确定放弃并编辑已有记录吗？":{"en":"Discard unsaved entries and edit an existing record?","ms":"Buang rekod belum disimpan dan sunting rekod sedia ada?"},"编辑货物记录":{"en":"Edit goods record","ms":"Sunting rekod barang"},"编辑此条已保存的到期批次。":{"en":"Edit this saved expiry batch.","ms":"Sunting kelompok luput yang telah disimpan ini."},"请确认记录日期与批次数量。":{"en":"Check the record date and number of batches.","ms":"Semak tarikh rekod dan bilangan kelompok."},"请填写货物 {n} 的名称。":{"en":"Enter the name for goods {n}.","ms":"Masukkan nama barang {n}."},"货物 {g} 的第 {n} 个到期日期：":{"en":"Goods {g}, expiry date {n}: ","ms":"Barang {g}, tarikh luput {n}: "},"请填写到期日期。":{"en":"Enter the expiry date.","ms":"Masukkan tarikh luput."},"数量必须是有效的非负整数。":{"en":"Quantity must be a valid non-negative integer.","ms":"Kuantiti mesti nombor bulat bukan negatif yang sah."},"请填写大于 0 的数量并选择单位。":{"en":"Enter a quantity greater than 0 and select a unit.","ms":"Masukkan kuantiti melebihi 0 dan pilih unit."},"单位不能超过 30 个字符。":{"en":"Unit must not exceed 30 characters.","ms":"Unit tidak boleh melebihi 30 aksara."},"同一单位的合计数量过大。":{"en":"The total for this unit is too large.","ms":"Jumlah bagi unit ini terlalu besar."},"请至少填写一项数量和单位。":{"en":"Enter at least one quantity and unit.","ms":"Masukkan sekurang-kurangnya satu kuantiti dan unit."},"同一批次可登记箱、桶及一种其他单位。更多其他单位请另添加该日期。":{"en":"A batch supports cartons, pails and one other unit. Add another entry for the same date for additional units.","ms":"Satu kelompok menyokong karton, baldi dan satu unit lain. Tambah rekod tarikh yang sama untuk unit tambahan."},"无法读取云端资料：{detail}":{"en":"Could not load cloud data: {detail}","ms":"Gagal memuatkan data awan: {detail}"},"请检查网络或数据表设置。":{"en":"Check the network or database configuration.","ms":"Semak rangkaian atau tetapan pangkalan data."},"正在验证员工权限…":{"en":"Checking staff access…","ms":"Menyemak akses kakitangan…"},"此邮箱尚未获得授权，请联系管理员。":{"en":"This email is not authorised. Contact the administrator.","ms":"E-mel ini belum dibenarkan. Hubungi pentadbir."},"无法验证云端权限，请确认数据库已经配置。":{"en":"Could not verify access. Check database configuration.","ms":"Gagal mengesahkan akses. Semak tetapan pangkalan data."},"登录失败：{detail}":{"en":"Login failed: {detail}","ms":"Gagal log masuk: {detail}"},"邮箱或密码不正确。":{"en":"Incorrect email or password.","ms":"E-mel atau kata laluan tidak betul."},"如邮箱已登记，请检查收件箱或垃圾邮件，并打开重设链接。":{"en":"If the email is registered, check your inbox or spam folder and open the reset link.","ms":"Jika e-mel telah didaftarkan, semak peti masuk atau folder spam dan buka pautan tetapan semula."},"暂时无法发送邮件：{detail}":{"en":"Could not send email: {detail}","ms":"Gagal menghantar e-mel: {detail}"},"两次密码不一致。":{"en":"Passwords do not match.","ms":"Kata laluan tidak sepadan."},"无法保存密码：{detail}":{"en":"Could not save password: {detail}","ms":"Gagal menyimpan kata laluan: {detail}"},"退出登录失败，请重试。":{"en":"Could not log out. Try again.","ms":"Gagal log keluar. Cuba lagi."},"退出登录失败：{detail}":{"en":"Logout failed: {detail}","ms":"Gagal log keluar: {detail}"},"已更新云端记录。":{"en":"Cloud records updated.","ms":"Rekod awan dikemas kini."},"确定清空本次所有未保存的货物吗？":{"en":"Clear all unsaved goods in this form?","ms":"Kosongkan semua barang yang belum disimpan dalam borang ini?"},"记录已被其他员工修改，请刷新后再试。":{"en":"Another staff member modified this record. Refresh and try again.","ms":"Rekod ini telah diubah oleh kakitangan lain. Muat semula dan cuba lagi."},"云端返回的保存结果不明确，请先返回记录页刷新核对，避免重复提交。":{"en":"The save result is unclear. Refresh the records page to check before submitting again.","ms":"Keputusan simpanan tidak jelas. Muat semula halaman rekod untuk semak sebelum menghantar semula."},"货物修改已保存到云端。":{"en":"Goods changes saved to the cloud.","ms":"Perubahan barang disimpan ke awan."},"已将 {n} 个到期批次保存到云端。":{"en":"Saved {n} expiry batch(es) to the cloud.","ms":"{n} kelompok luput disimpan ke awan."},"货物已保存，但列表读取失败，请刷新。":{"en":"Goods saved, but the list could not load. Please refresh.","ms":"Barang telah disimpan, tetapi senarai gagal dimuatkan. Sila muat semula."},"保存失败：{detail}":{"en":"Save failed: {detail}","ms":"Gagal menyimpan: {detail}"},"确定删除「{name}」这条记录吗？此操作无法撤销。":{"en":"Delete the record for “{name}”? This cannot be undone.","ms":"Padam rekod “{name}”? Tindakan ini tidak boleh dibatalkan."},"记录已删除。":{"en":"Record deleted.","ms":"Rekod dipadam."},"处理状态已更新。":{"en":"Handling status updated.","ms":"Status pengendalian dikemas kini."},"操作失败：{detail}":{"en":"Operation failed: {detail}","ms":"Operasi gagal: {detail}"},"无法加载云端服务，请检查网络后重新打开网站。":{"en":"Could not load cloud service. Check your network and reopen the site.","ms":"Gagal memuatkan perkhidmatan awan. Semak rangkaian dan buka semula laman."},"无法初始化云端服务：{detail}":{"en":"Could not initialise cloud service: {detail}","ms":"Gagal memulakan perkhidmatan awan: {detail}"},"货物编号":{"en":"Goods code","ms":"Kod barang"},"箱数":{"en":"Cartons","ms":"Bilangan karton"},"桶数":{"en":"Pails","ms":"Bilangan baldi"},"其他数量":{"en":"Other quantity","ms":"Kuantiti lain"},"其他单位":{"en":"Other unit","ms":"Unit lain"},"货物到期记录":{"en":"Goods expiry records","ms":"Rekod tarikh luput barang"},"桶":{"en":"Pail","ms":"Baldi"},"包":{"en":"Pack","ms":"Pek"},"瓶":{"en":"Bottle","ms":"Botol"},"盒":{"en":"Box","ms":"Kotak"},"箱":{"en":"Carton","ms":"Karton"},"件":{"en":"Piece","ms":"Unit"},"袋":{"en":"Bag","ms":"Beg"},"个":{"en":"Piece","ms":"Unit"},"支":{"en":"Unit","ms":"Batang"},"罐":{"en":"Can","ms":"Tin"},"条":{"en":"Strip","ms":"Jalur"},"卷":{"en":"Roll","ms":"Gulung"},"套":{"en":"Set","ms":"Set"},"扎":{"en":"Bundle","ms":"Ikat"},"板":{"en":"Tray","ms":"Dulang"},"提":{"en":"Carry pack","ms":"Pek bawa"},"片":{"en":"Slice","ms":"Keping"},"粒":{"en":"Piece","ms":"Biji"},"公斤":{"en":"kg","ms":"kg"},"克":{"en":"g","ms":"g"},"升":{"en":"L","ms":"L"},"毫升":{"en":"mL","ms":"mL"}};
+const translations = {"货物到期记录管理系统":{"en":"Goods Expiry Management","ms":"Sistem Pengurusan Tarikh Luput Barang"},"货物到期记录管理系统 | 华邦市场":{"en":"Goods Expiry Management | Hua Ban Marketing","ms":"Pengurusan Tarikh Luput Barang | Hua Ban Marketing"},"华邦市场（民都鲁）有限公司":{"en":"Hua Ban Marketing (Bintulu) Sdn Bhd","ms":"Hua Ban Marketing (Bintulu) Sdn Bhd"},"退出登录":{"en":"Log out","ms":"Log keluar"},"正在连接云端系统…":{"en":"Connecting to the cloud…","ms":"Menyambung ke sistem awan…"},"员工登录":{"en":"Staff login","ms":"Log masuk kakitangan"},"请使用已授权的邮箱和密码。":{"en":"Use your authorised email and password.","ms":"Gunakan e-mel dan kata laluan yang dibenarkan."},"邮箱":{"en":"Email","ms":"E-mel"},"密码":{"en":"Password","ms":"Kata laluan"},"显示":{"en":"Show","ms":"Papar"},"隐藏":{"en":"Hide","ms":"Sembunyi"},"显示密码":{"en":"Show password","ms":"Papar kata laluan"},"隐藏密码":{"en":"Hide password","ms":"Sembunyikan kata laluan"},"登录":{"en":"Log in","ms":"Log masuk"},"忘记密码 / 设置密码":{"en":"Forgot / set password","ms":"Lupa / tetapkan kata laluan"},"授权邮箱":{"en":"Authorised email","ms":"E-mel yang dibenarkan"},"发送密码重设邮件":{"en":"Send password reset email","ms":"Hantar e-mel tetapan semula kata laluan"},"返回登录":{"en":"Back to login","ms":"Kembali ke log masuk"},"新密码（至少 8 位）":{"en":"New password (at least 8 characters)","ms":"Kata laluan baharu (sekurang-kurangnya 8 aksara)"},"确认新密码":{"en":"Confirm new password","ms":"Sahkan kata laluan baharu"},"保存密码":{"en":"Save password","ms":"Simpan kata laluan"},"暂无访问权限":{"en":"Access denied","ms":"Akses tidak dibenarkan"},"重新检查":{"en":"Check again","ms":"Semak semula"},"主要分页":{"en":"Main navigation","ms":"Navigasi utama"},"查看日期与记录":{"en":"View dates & records","ms":"Lihat tarikh dan rekod"},"＋ 记录到期货物":{"en":"+ Record expiring goods","ms":"+ Rekod barang hampir luput"},"全部记录统计":{"en":"Record statistics","ms":"Statistik rekod"},"全部货物记录":{"en":"All goods records","ms":"Semua rekod barang"},"已过期（未处理）":{"en":"Expired (pending)","ms":"Luput (belum ditangani)"},"30 天内到期":{"en":"Expiring within 30 days","ms":"Luput dalam 30 hari"},"已处理":{"en":"Handled","ms":"Telah ditangani"},"全部记录日期":{"en":"All record dates","ms":"Semua tarikh rekod"},"正在读取记录…":{"en":"Loading records…","ms":"Memuatkan rekod…"},"刷新":{"en":"Refresh","ms":"Muat semula"},"导出 CSV":{"en":"Export CSV","ms":"Eksport CSV"},"记录日期":{"en":"Record date","ms":"Tarikh rekod"},"全部日期":{"en":"All dates","ms":"Semua tarikh"},"搜索货物":{"en":"Search goods","ms":"Cari barang"},"名称、编号或存放位置":{"en":"Name, code or storage location","ms":"Nama, kod atau lokasi simpanan"},"到期状态":{"en":"Expiry status","ms":"Status luput"},"全部状态":{"en":"All statuses","ms":"Semua status"},"已过期":{"en":"Expired","ms":"Luput"},"超过 30 天":{"en":"More than 30 days","ms":"Lebih daripada 30 hari"},"所有未处理":{"en":"All pending","ms":"Semua belum ditangani"},"批量记录到期货物":{"en":"Record expiring goods in bulk","ms":"Rekod barang hampir luput secara pukal"},"选择记录日期，每种货物可添加多个到期批次，最后一次保存。":{"en":"Select the record date, add expiry batches for each product, then save together.","ms":"Pilih tarikh rekod, tambah kelompok luput bagi setiap barang, kemudian simpan sekali gus."},"所有货物使用此记录日期，每种货物可登记多个不同到期日期。":{"en":"All goods use this record date. Each product can have multiple expiry dates.","ms":"Semua barang menggunakan tarikh rekod ini. Setiap barang boleh mempunyai beberapa tarikh luput."},"＋ 添加货物":{"en":"+ Add goods","ms":"+ Tambah barang"},"清空表单":{"en":"Clear form","ms":"Kosongkan borang"},"取消编辑":{"en":"Cancel editing","ms":"Batal suntingan"},"华邦市场（民都鲁）有限公司 · 云端货物记录":{"en":"Hua Ban Marketing (Bintulu) Sdn Bhd · Cloud goods records","ms":"Hua Ban Marketing (Bintulu) Sdn Bhd · Rekod barang awan"},"重设密码":{"en":"Reset password","ms":"Tetapkan semula kata laluan"},"设置新密码":{"en":"Set new password","ms":"Tetapkan kata laluan baharu"},"密码重设邮件将发送至授权邮箱。":{"en":"A password reset email will be sent to the authorised address.","ms":"E-mel tetapan semula kata laluan akan dihantar ke alamat yang dibenarkan."},"设置你在系统中使用的密码。":{"en":"Set the password for this system.","ms":"Tetapkan kata laluan untuk sistem ini."},"已过期 {n} 天":{"en":"Expired {n} day(s) ago","ms":"Luput {n} hari lalu"},"今天到期":{"en":"Expires today","ms":"Luput hari ini"},"剩余 {n} 天":{"en":"{n} day(s) remaining","ms":"Baki {n} hari"},"{date} 的记录":{"en":"Records for {date}","ms":"Rekod untuk {date}"},"正在读取云端记录…":{"en":"Loading cloud records…","ms":"Memuatkan rekod awan…"},"云端读取失败，请刷新重试。":{"en":"Could not load cloud records. Please refresh.","ms":"Gagal memuatkan rekod awan. Sila muat semula."},"{n} 条货物记录":{"en":"{n} goods record(s)","ms":"{n} rekod barang"},"{n} 条":{"en":"{n} record(s)","ms":"{n} rekod"},"正在载入…":{"en":"Loading…","ms":"Sedang memuatkan…"},"读取失败":{"en":"Loading failed","ms":"Gagal memuatkan"},"这一天没有符合条件的记录":{"en":"No matching records on this date","ms":"Tiada rekod yang sepadan pada tarikh ini"},"没有符合条件的记录":{"en":"No matching records","ms":"Tiada rekod yang sepadan"},"请选择其他日期、调整筛选或新增货物。":{"en":"Choose another date, adjust filters or add goods.","ms":"Pilih tarikh lain, laraskan penapis atau tambah barang."},"编号":{"en":"Code","ms":"Kod"},"到期日期":{"en":"Expiry date","ms":"Tarikh luput"},"数量":{"en":"Quantity","ms":"Kuantiti"},"存放位置":{"en":"Storage location","ms":"Lokasi simpanan"},"备注":{"en":"Notes","ms":"Catatan"},"编辑":{"en":"Edit","ms":"Sunting"},"恢复未处理":{"en":"Mark as pending","ms":"Tandakan belum ditangani"},"标记已处理":{"en":"Mark as handled","ms":"Tandakan telah ditangani"},"删除":{"en":"Delete","ms":"Padam"},"（未选单位）":{"en":"(no unit selected)","ms":"(unit belum dipilih)"},"货物信息":{"en":"Goods details","ms":"Maklumat barang"},"货物 {n}":{"en":"Goods {n}","ms":"Barang {n}"},"合计":{"en":"Total","ms":"Jumlah"},"移除第 {n} 个到期日期":{"en":"Remove expiry date {n}","ms":"Buang tarikh luput {n}"},"移除第 {n} 个数量":{"en":"Remove quantity {n}","ms":"Buang kuantiti {n}"},"{goods} 种货物 · {lots} 个到期批次":{"en":"{goods} product(s) · {lots} expiry batch(es)","ms":"{goods} jenis barang · {lots} kelompok luput"},"保存修改":{"en":"Save changes","ms":"Simpan perubahan"},"保存全部（{n} 条）":{"en":"Save all ({n} records)","ms":"Simpan semua ({n} rekod)"},"旧记录":{"en":"Old record","ms":"Rekod lama"},"单位":{"en":"Unit","ms":"Unit"},"请选择单位":{"en":"Select unit","ms":"Pilih unit"},"移除":{"en":"Remove","ms":"Buang"},"＋ 添加数量":{"en":"+ Add quantity","ms":"+ Tambah kuantiti"},"移除日期":{"en":"Remove date","ms":"Buang tarikh"},"复制货物":{"en":"Duplicate goods","ms":"Salin barang"},"移除货物":{"en":"Remove goods","ms":"Buang barang"},"货物名称":{"en":"Goods name","ms":"Nama barang"},"输入货物名称":{"en":"Enter goods name","ms":"Masukkan nama barang"},"货物编号 / 条码":{"en":"Goods code / barcode","ms":"Kod barang / kod bar"},"可选":{"en":"Optional","ms":"Pilihan"},"如：仓库 A":{"en":"e.g. Warehouse A","ms":"cth. Gudang A"},"备注（该货物各批次共用）":{"en":"Notes (shared across batches)","ms":"Catatan (dikongsi oleh semua kelompok)"},"批次、处理安排等":{"en":"Batch, handling arrangements, etc.","ms":"Kelompok, urusan pengendalian, dll."},"到期日期与数量":{"en":"Expiry dates & quantities","ms":"Tarikh luput dan kuantiti"},"＋ 添加到期日期":{"en":"+ Add expiry date","ms":"+ Tambah tarikh luput"},"尚有未保存的批量记录，确定放弃并编辑已有记录吗？":{"en":"Discard unsaved entries and edit an existing record?","ms":"Buang rekod belum disimpan dan sunting rekod sedia ada?"},"编辑货物记录":{"en":"Edit goods record","ms":"Sunting rekod barang"},"编辑此条已保存的到期批次。":{"en":"Edit this saved expiry batch.","ms":"Sunting kelompok luput yang telah disimpan ini."},"请确认记录日期与批次数量。":{"en":"Check the record date and number of batches.","ms":"Semak tarikh rekod dan bilangan kelompok."},"请填写货物 {n} 的名称。":{"en":"Enter the name for goods {n}.","ms":"Masukkan nama barang {n}."},"货物 {g} 的第 {n} 个到期日期：":{"en":"Goods {g}, expiry date {n}: ","ms":"Barang {g}, tarikh luput {n}: "},"请填写到期日期。":{"en":"Enter the expiry date.","ms":"Masukkan tarikh luput."},"数量必须是有效的非负整数。":{"en":"Quantity must be a valid non-negative integer.","ms":"Kuantiti mesti nombor bulat bukan negatif yang sah."},"请填写大于 0 的数量并选择单位。":{"en":"Enter a quantity greater than 0 and select a unit.","ms":"Masukkan kuantiti melebihi 0 dan pilih unit."},"单位不能超过 30 个字符。":{"en":"Unit must not exceed 30 characters.","ms":"Unit tidak boleh melebihi 30 aksara."},"同一单位的合计数量过大。":{"en":"The total for this unit is too large.","ms":"Jumlah bagi unit ini terlalu besar."},"请至少填写一项数量和单位。":{"en":"Enter at least one quantity and unit.","ms":"Masukkan sekurang-kurangnya satu kuantiti dan unit."},"同一批次可登记箱、桶及一种其他单位。更多其他单位请另添加该日期。":{"en":"A batch supports cartons, pails and one other unit. Add another entry for the same date for additional units.","ms":"Satu kelompok menyokong karton, baldi dan satu unit lain. Tambah rekod tarikh yang sama untuk unit tambahan."},"无法读取云端资料：{detail}":{"en":"Could not load cloud data: {detail}","ms":"Gagal memuatkan data awan: {detail}"},"请检查网络或数据表设置。":{"en":"Check the network or database configuration.","ms":"Semak rangkaian atau tetapan pangkalan data."},"正在验证员工权限…":{"en":"Checking staff access…","ms":"Menyemak akses kakitangan…"},"此邮箱尚未获得授权，请联系管理员。":{"en":"This email is not authorised. Contact the administrator.","ms":"E-mel ini belum dibenarkan. Hubungi pentadbir."},"无法验证云端权限，请确认数据库已经配置。":{"en":"Could not verify access. Check database configuration.","ms":"Gagal mengesahkan akses. Semak tetapan pangkalan data."},"登录失败：{detail}":{"en":"Login failed: {detail}","ms":"Gagal log masuk: {detail}"},"邮箱或密码不正确。":{"en":"Incorrect email or password.","ms":"E-mel atau kata laluan tidak betul."},"如邮箱已登记，请检查收件箱或垃圾邮件，并打开重设链接。":{"en":"If the email is registered, check your inbox or spam folder and open the reset link.","ms":"Jika e-mel telah didaftarkan, semak peti masuk atau folder spam dan buka pautan tetapan semula."},"暂时无法发送邮件：{detail}":{"en":"Could not send email: {detail}","ms":"Gagal menghantar e-mel: {detail}"},"两次密码不一致。":{"en":"Passwords do not match.","ms":"Kata laluan tidak sepadan."},"无法保存密码：{detail}":{"en":"Could not save password: {detail}","ms":"Gagal menyimpan kata laluan: {detail}"},"退出登录失败，请重试。":{"en":"Could not log out. Try again.","ms":"Gagal log keluar. Cuba lagi."},"退出登录失败：{detail}":{"en":"Logout failed: {detail}","ms":"Gagal log keluar: {detail}"},"已更新云端记录。":{"en":"Cloud records updated.","ms":"Rekod awan dikemas kini."},"确定清空本次所有未保存的货物吗？":{"en":"Clear all unsaved goods in this form?","ms":"Kosongkan semua barang yang belum disimpan dalam borang ini?"},"记录已被其他员工修改，请刷新后再试。":{"en":"Another staff member modified this record. Refresh and try again.","ms":"Rekod ini telah diubah oleh kakitangan lain. Muat semula dan cuba lagi."},"云端返回的保存结果不明确，请先返回记录页刷新核对，避免重复提交。":{"en":"The save result is unclear. Refresh the records page to check before submitting again.","ms":"Keputusan simpanan tidak jelas. Muat semula halaman rekod untuk semak sebelum menghantar semula."},"货物修改已保存到云端。":{"en":"Goods changes saved to the cloud.","ms":"Perubahan barang disimpan ke awan."},"已将 {n} 个到期批次保存到云端。":{"en":"Saved {n} expiry batch(es) to the cloud.","ms":"{n} kelompok luput disimpan ke awan."},"货物已保存，但列表读取失败，请刷新。":{"en":"Goods saved, but the list could not load. Please refresh.","ms":"Barang telah disimpan, tetapi senarai gagal dimuatkan. Sila muat semula."},"保存失败：{detail}":{"en":"Save failed: {detail}","ms":"Gagal menyimpan: {detail}"},"确定删除「{name}」这条记录吗？此操作无法撤销。":{"en":"Delete the record for “{name}”? This cannot be undone.","ms":"Padam rekod “{name}”? Tindakan ini tidak boleh dibatalkan."},"记录已删除。":{"en":"Record deleted.","ms":"Rekod dipadam."},"处理状态已更新。":{"en":"Handling status updated.","ms":"Status pengendalian dikemas kini."},"操作失败：{detail}":{"en":"Operation failed: {detail}","ms":"Operasi gagal: {detail}"},"无法加载云端服务，请检查网络后重新打开网站。":{"en":"Could not load cloud service. Check your network and reopen the site.","ms":"Gagal memuatkan perkhidmatan awan. Semak rangkaian dan buka semula laman."},"无法初始化云端服务：{detail}":{"en":"Could not initialise cloud service: {detail}","ms":"Gagal memulakan perkhidmatan awan: {detail}"},"货物编号":{"en":"Goods code","ms":"Kod barang"},"箱数":{"en":"Cartons","ms":"Bilangan karton"},"桶数":{"en":"Pails","ms":"Bilangan baldi"},"其他数量":{"en":"Other quantity","ms":"Kuantiti lain"},"其他单位":{"en":"Other unit","ms":"Unit lain"},"货物到期记录":{"en":"Goods expiry records","ms":"Rekod tarikh luput barang"},"桶":{"en":"Pail","ms":"Baldi"},"包":{"en":"Pack","ms":"Pek"},"瓶":{"en":"Bottle","ms":"Botol"},"盒":{"en":"Box","ms":"Kotak"},"箱":{"en":"Carton","ms":"Karton"},"件":{"en":"Piece","ms":"Unit"},"袋":{"en":"Bag","ms":"Beg"},"个":{"en":"Piece","ms":"Unit"},"支":{"en":"Unit","ms":"Batang"},"罐":{"en":"Can","ms":"Tin"},"条":{"en":"Strip","ms":"Jalur"},"卷":{"en":"Roll","ms":"Gulung"},"套":{"en":"Set","ms":"Set"},"扎":{"en":"Bundle","ms":"Ikat"},"板":{"en":"Tray","ms":"Dulang"},"提":{"en":"Carry pack","ms":"Pek bawa"},"片":{"en":"Slice","ms":"Keping"},"粒":{"en":"Piece","ms":"Biji"},"公斤":{"en":"kg","ms":"kg"},"克":{"en":"g","ms":"g"},"升":{"en":"L","ms":"L"},"毫升":{"en":"mL","ms":"mL"},"每个到期日期最多 3 张图片。":{"en":"Up to 3 photos per expiry date.","ms":"Maksimum 3 gambar bagi setiap tarikh luput."},"＋ 上传图片":{"en":"+ Upload photos","ms":"+ Muat naik gambar"},"正在处理图片…":{"en":"Preparing photos…","ms":"Menyediakan gambar…"},"正在上传图片…":{"en":"Uploading photos…","ms":"Memuat naik gambar…"},"最多只能上传 3 张照片。":{"en":"A maximum of 3 photos is allowed.","ms":"Maksimum 3 gambar dibenarkan."},"请使用 JPG、PNG、WebP 或设备支持的 HEIC 图片。":{"en":"Use JPG, PNG, WebP or HEIC supported by your device.","ms":"Gunakan JPG, PNG, WebP atau HEIC yang disokong oleh peranti."},"原始图片不能超过 25 MB。":{"en":"The original photo must not exceed 25 MB.","ms":"Gambar asal tidak boleh melebihi 25 MB."},"无法读取此图片，请改用 JPG 或 PNG 格式。":{"en":"Could not read this photo. Try JPG or PNG.","ms":"Gagal membaca gambar ini. Cuba guna JPG atau PNG."},"压缩后的图片超过 2 MB，请选择较小的图片。":{"en":"The compressed photo exceeds 2 MB. Choose a smaller photo.","ms":"Gambar termampat melebihi 2 MB. Pilih gambar yang lebih kecil."},"图片无法读取":{"en":"Photo unavailable","ms":"Gambar tidak tersedia"},"加载图片…":{"en":"Loading photo…","ms":"Memuatkan gambar…"},"查看图片 {n}":{"en":"View photo {n}","ms":"Lihat gambar {n}"},"移除图片 {n}":{"en":"Remove photo {n}","ms":"Buang gambar {n}"},"图片":{"en":"Photo","ms":"Gambar"},"关闭":{"en":"Close","ms":"Tutup"},"货物图片":{"en":"Goods photos","ms":"Gambar barang"},"图片上传失败：{detail}":{"en":"Photo upload failed: {detail}","ms":"Gagal memuat naik gambar: {detail}"},"图片仍在处理中，请稍候。":{"en":"Photos are still being prepared. Please wait.","ms":"Gambar masih diproses. Sila tunggu."},"{n}/3 张图片":{"en":"{n}/3 photos","ms":"{n}/3 gambar"},"编辑此批次，也可以添加新的到期日期。":{"en":"Edit this batch or add new expiry dates.","ms":"Sunting kelompok ini atau tambah tarikh luput baharu."},"保存修改及新增 {n} 个日期":{"en":"Save changes + {n} new date(s)","ms":"Simpan perubahan + {n} tarikh baharu"},"已保存修改及新增 {n} 个到期批次。":{"en":"Changes saved and {n} expiry batch(es) added.","ms":"Perubahan disimpan dan {n} kelompok luput ditambah."},"本批次图片（可选）":{"en":"Photos for this expiry date (optional)","ms":"Gambar bagi tarikh luput ini (pilihan)"},"原有日期":{"en":"Original date","ms":"Tarikh asal"},"新日期 {n}":{"en":"New date {n}","ms":"Tarikh baharu {n}"}};
 let language='zh',authMode='login',deniedMessage='';
 try{const stored=localStorage.getItem('goods-expiry-language');if(['zh','en','ms'].includes(stored))language=stored}catch(_){}
 const L=(key,params={})=>({key,params});
@@ -166,13 +174,13 @@ function localizedError(key,params={}){const error=new Error(tr(key,params));err
 function errorDetail(error){if(error?.code==='invalid_credentials'||String(error?.message||'').toLowerCase()==='invalid login credentials')return L('邮箱或密码不正确。');return error?.localMessage||error?.message||L('请检查网络或数据表设置。')}
 function setDenied(message){deniedMessage=message;$('deniedText').textContent=resolveText(message)}
 function renderAuthLabels(){const mode=authMode;$('authTitle').textContent=tr(mode==='reset'?'重设密码':mode==='new'?'设置新密码':'员工登录');$('authDescription').textContent=tr(mode==='reset'?'密码重设邮件将发送至授权邮箱。':mode==='new'?'设置你在系统中使用的密码。':'请使用已授权的邮箱和密码。')}
-function renderFormLabels(){$('formTitle').textContent=tr(editingId?'编辑货物记录':'批量记录到期货物');$('entryDescription').textContent=tr(editingId?'编辑此条已保存的到期批次。':'选择记录日期，每种货物可添加多个到期批次，最后一次保存。')}
+function renderFormLabels(){$('formTitle').textContent=tr(editingId?'编辑货物记录':'批量记录到期货物');$('entryDescription').textContent=tr(editingId?'编辑此批次，也可以添加新的到期日期。':'选择记录日期，每种货物可添加多个到期批次，最后一次保存。')}
 function applyLanguage(next){
  if(!['zh','en','ms'].includes(next))return;language=next;
  try{localStorage.setItem('goods-expiry-language',language)}catch(_){}
  document.documentElement.lang=language==='zh'?'zh-Hans':language==='ms'?'ms':'en';
  $('languageSelect').value=language;document.title=tr('货物到期记录管理系统 | 华邦市场');
- translatedNodes();renderAuthLabels();setPasswordVisibility($('password').type==='text');renderFormLabels();render();updateBatchUI();
+ translatedNodes();renderAuthLabels();setPasswordVisibility($('password').type==='text');renderFormLabels();render();updateBatchUI();for(const lot of photoDrafts.keys())renderPhotoForm(lot);
  for(const [id,{message,type}] of noticeMessages)paintNotice(id,message,type);
  $('deniedText').textContent=resolveText(deniedMessage);
 }
@@ -222,11 +230,12 @@ function quantityText(r){
  const p=quantityParts(r);return [p.box_qty?p.box_qty+' '+unitLabel('箱',p.box_qty):'',p.bucket_qty?p.bucket_qty+' '+unitLabel('桶',p.bucket_qty):'',p.other_qty?p.other_qty+(p.other_unit?' '+unitLabel(p.other_unit,p.other_qty):''):''].filter(Boolean).join('  ')||'—';
 }
 function renderList(){
+ disconnectPhotoObserver($('recordList'));
  const list=filteredRows();$('listTitle').textContent=selectedDate?tr('{date} 的记录',{date:dateLabel(selectedDate)}):tr('全部记录日期');$('listCount').textContent=loading?tr('正在读取云端记录…'):readFailed?tr('云端读取失败，请刷新重试。'):tr('{n} 条货物记录',{n:list.length});
  $('exportCsv').disabled=loading||readFailed||!list.length;
  if(loading||readFailed||!list.length){$('recordList').innerHTML='<div class="empty"><strong>'+escapeHtml(tr(loading?'正在载入…':readFailed?'读取失败':selectedDate?'这一天没有符合条件的记录':'没有符合条件的记录'))+'</strong>'+(!loading&&!readFailed?escapeHtml(tr('请选择其他日期、调整筛选或新增货物。')):'')+'</div>';return}
  const group=new Map();list.forEach(r=>{if(!group.has(r.record_date))group.set(r.record_date,[]);group.get(r.record_date).push(r)});
- $('recordList').innerHTML=[...group].map(([date,records])=>'<div class="date-group"><div class="date-heading"><span>'+escapeHtml(tr('记录日期'))+': '+escapeHtml(dateLabel(date))+'</span><small>'+escapeHtml(tr('{n} 条',{n:records.length}))+'</small></div>'+records.map(r=>'<article class="goods"><div class="goods-top"><div><div class="goods-title">'+escapeHtml(r.goods_name)+'</div>'+(r.goods_code?'<div class="goods-code">'+escapeHtml(tr('编号'))+': '+escapeHtml(r.goods_code)+'</div>':'')+'</div><span class="pill '+status(r)+'">'+statusText(r)+'</span></div><div class="goods-meta"><div><span>'+escapeHtml(tr('到期日期'))+'</span>'+escapeHtml(dateLabel(r.expiry_date))+'</div><div><span>'+escapeHtml(tr('数量'))+'</span>'+escapeHtml(quantityText(r))+'</div><div><span>'+escapeHtml(tr('存放位置'))+'</span>'+escapeHtml(r.storage_location||'—')+'</div></div>'+(r.note?'<p class="goods-note">'+escapeHtml(tr('备注'))+': '+escapeHtml(r.note)+'</p>':'')+'<div class="actions"><button class="btn small" data-action="edit" data-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr('编辑'))+'</button><button class="btn small" data-action="handle" data-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr(r.handled?'恢复未处理':'标记已处理'))+'</button><button class="btn small danger" data-action="delete" data-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr('删除'))+'</button></div></article>').join('')+'</div>').join('')
+ $('recordList').innerHTML=[...group].map(([date,records])=>'<div class="date-group"><div class="date-heading"><span>'+escapeHtml(tr('记录日期'))+': '+escapeHtml(dateLabel(date))+'</span><small>'+escapeHtml(tr('{n} 条',{n:records.length}))+'</small></div>'+records.map(r=>'<article class="goods"><div class="goods-top"><div><div class="goods-title">'+escapeHtml(r.goods_name)+'</div>'+(r.goods_code?'<div class="goods-code">'+escapeHtml(tr('编号'))+': '+escapeHtml(r.goods_code)+'</div>':'')+'</div><span class="pill '+status(r)+'">'+statusText(r)+'</span></div><div class="goods-meta"><div><span>'+escapeHtml(tr('到期日期'))+'</span>'+escapeHtml(dateLabel(r.expiry_date))+'</div><div><span>'+escapeHtml(tr('数量'))+'</span>'+escapeHtml(quantityText(r))+'</div><div><span>'+escapeHtml(tr('存放位置'))+'</span>'+escapeHtml(r.storage_location||'—')+'</div></div>'+(r.note?'<p class="goods-note">'+escapeHtml(tr('备注'))+': '+escapeHtml(r.note)+'</p>':'')+savedPhotosHTML(r)+'<div class="actions"><button class="btn small" data-action="edit" data-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr('编辑'))+'</button><button class="btn small" data-action="handle" data-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr(r.handled?'恢复未处理':'标记已处理'))+'</button><button class="btn small danger" data-action="delete" data-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr('删除'))+'</button></div></article>').join('')+'</div>').join('');hydratePhotos($('recordList'))
 }
 function render(){renderStats();renderDateOptions();renderList()}
 function selectDate(date){selectedDate=date;render()}
@@ -243,8 +252,186 @@ function quantitiesOf(lot){return Array.from(lot.querySelectorAll('.quantity-row
 function readQuantity(entry){
  return {qty:Number(fieldValue(entry,'qty')),unit:fieldValue(entry,'unit_choice').trim()};
 }
-function readLot(lot){return {expiry_date:fieldValue(lot,'expiry_date'),quantities:quantitiesOf(lot).map(readQuantity)}}
+function readLot(lot){return {expiry_date:fieldValue(lot,'expiry_date'),quantities:quantitiesOf(lot).map(readQuantity),photos:photoDrafts.get(lot)?.items.map(item=>item.path?{path:item.path}:{blob:item.blob})||[]}}
 function readProduct(row){return {goods_name:fieldValue(row,'goods_name').trim(),goods_code:fieldValue(row,'goods_code').trim(),storage_location:fieldValue(row,'storage_location').trim(),note:fieldValue(row,'note').trim(),lots:lotsOf(row).map(readLot)}}
+
+const PHOTO_BUCKET='expiry-goods-photos',MAX_PHOTOS=3,PHOTO_LIMIT=2097152;
+const photoDrafts=new Map(),photoCache=new Map(),photoObservers=new WeakMap();
+let photoEpoch=0,viewerRequest=0;
+const photoPathValid=path=>typeof path==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/.test(path);
+function validPhotoPaths(paths){return Array.isArray(paths)?[...new Set(paths.filter(photoPathValid))].slice(0,MAX_PHOTOS):[]}
+function freshPhotoPath(){
+ if(window.crypto.randomUUID)return window.crypto.randomUUID()+'.jpg';
+ const bytes=window.crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+ const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+ return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20)+'.jpg';
+}
+function disconnectPhotoObserver(root){photoObservers.get(root)?.disconnect();photoObservers.delete(root)}
+function disposePhotoDraft(lot){
+ const state=photoDrafts.get(lot);if(!state)return;
+ disconnectPhotoObserver(lot.querySelector('.photo-thumbs'));
+ state.items.forEach(item=>{if(item.url)URL.revokeObjectURL(item.url)});
+ photoDrafts.delete(lot);
+}
+function clearPhotoDrafts(){for(const lot of [...photoDrafts.keys()])disposePhotoDraft(lot)}
+function clearPhotoCache(){
+ photoEpoch++;viewerRequest++;for(const entry of photoCache.values())if(entry.url)URL.revokeObjectURL(entry.url);
+ photoCache.clear();closePhotoViewer();disconnectPhotoObserver($('recordList'));
+}
+function initPhotoDraft(lot,values){
+ const source=Array.isArray(values.photos)?values.photos:validPhotoPaths(values.photo_paths).map(path=>({path}));
+ const items=source.slice(0,MAX_PHOTOS).flatMap(item=>item.path&&photoPathValid(item.path)?[{path:item.path}]:item.blob instanceof Blob?[{blob:item.blob,url:URL.createObjectURL(item.blob)}]:[]);
+ photoDrafts.set(lot,{items,processing:false,error:''});
+}
+async function getPhotoUrl(path){
+ if(!authorized||!photoPathValid(path))throw localizedError('图片无法读取');
+ if(photoCache.has(path))return photoCache.get(path).promise;
+ const epoch=photoEpoch,entry={};
+ entry.promise=(async()=>{
+  const {data,error}=await client.storage.from(PHOTO_BUCKET).download(path);
+  if(error||!data||epoch!==photoEpoch||!authorized)throw localizedError('图片无法读取');
+  entry.url=URL.createObjectURL(data);
+  // Keep recently viewed photos in memory only; nothing is stored publicly.
+  if(photoCache.size>40)for(const [key,value] of photoCache){if(key!==path&&value.url){URL.revokeObjectURL(value.url);photoCache.delete(key);break}}
+  return entry.url;
+ })().catch(error=>{if(photoCache.get(path)===entry)photoCache.delete(path);throw error});
+ photoCache.set(path,entry);return entry.promise;
+}
+async function hydratePhoto(image){
+ try{
+  const url=await getPhotoUrl(image.dataset.photoPath);
+  if(!image.isConnected||!authorized)return;
+  image.src=url;image.classList.add('loaded');
+ }catch(_){if(image.isConnected){const placeholder=image.parentElement.querySelector('.photo-placeholder');if(placeholder)placeholder.textContent=tr('图片无法读取')}}
+}
+function hydratePhotos(root){
+ disconnectPhotoObserver(root);
+ const images=[...root.querySelectorAll('img[data-photo-path]')];
+ if(!images.length)return;
+ if(typeof IntersectionObserver==='function'){
+  const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);hydratePhoto(entry.target)}},{rootMargin:'200px'});
+  photoObservers.set(root,observer);images.forEach(img=>observer.observe(img));
+ }else images.forEach(hydratePhoto);
+}
+function photoPreviewHTML(item,i,form=false){
+ const label=escapeHtml(tr('查看图片 {n}',{n:i+1}));
+ const attrs=form?'data-photo-action="preview" data-photo-index="'+i+'"':'data-view-photo="'+escapeHtml(item.path)+'"';
+ const imageAttrs=item.path?'data-photo-path="'+escapeHtml(item.path)+'"':'src="'+escapeHtml(item.url)+'"';
+ return '<button type="button" class="photo-preview" '+attrs+' aria-label="'+label+'"><span class="photo-placeholder">'+escapeHtml(tr('加载图片…'))+'</span><img '+imageAttrs+' alt="'+label+'"></button>';
+}
+function savedPhotosHTML(row){
+ const paths=validPhotoPaths(row.photo_paths);
+ if(!paths.length)return '';
+ return '<div class="saved-photo-label">'+escapeHtml(tr('货物图片'))+'</div><div class="saved-photo-thumbs">'+paths.map((path,i)=>photoPreviewHTML({path},i)).join('')+'</div>';
+}
+function updatePhotoControls(lot){
+ const state=photoDrafts.get(lot);if(!state)return;
+ const button=lot.querySelector('[data-photo-action="choose"]'),file=lot.querySelector('[data-photo-file]');
+ button.disabled=mutating||state.processing||state.items.length>=MAX_PHOTOS;file.disabled=button.disabled;
+ lot.querySelectorAll('[data-photo-action="remove"]').forEach(btn=>btn.disabled=mutating||state.processing);
+}
+function renderPhotoForm(lot){
+ const state=photoDrafts.get(lot);if(!state)return;
+ const root=lot.querySelector('.photo-thumbs');disconnectPhotoObserver(root);
+ root.innerHTML=state.items.map((item,i)=>'<div class="photo-tile">'+photoPreviewHTML(item,i,true)+'<button type="button" class="btn small danger photo-remove" data-photo-action="remove" data-photo-index="'+i+'" aria-label="'+escapeHtml(tr('移除图片 {n}',{n:i+1}))+'">'+escapeHtml(tr('移除'))+'</button></div>').join('');
+ const counter=lot.querySelector('.photo-count');counter.textContent=state.processing?tr('正在处理图片…'):state.error?resolveText(state.error):tr('{n}/3 张图片',{n:state.items.length});
+ counter.style.color=state.error?'var(--red)':'';
+ updatePhotoControls(lot);hydratePhotos(root);
+}
+function handlePhotoAction(button){
+ const lot=button.closest('.expiry-lot'),state=photoDrafts.get(lot);if(!state||mutating)return;
+ const action=button.dataset.photoAction,i=Number(button.dataset.photoIndex);
+ if(action==='choose'){if(!state.processing&&state.items.length<MAX_PHOTOS)lot.querySelector('[data-photo-file]').click();return}
+ const item=state.items[i];if(!item)return;
+ if(action==='preview'){openPhoto(item);return}
+ if(action==='remove'&&!state.processing){if(item.url)URL.revokeObjectURL(item.url);state.items.splice(i,1);state.error='';renderPhotoForm(lot);updateBatchUI()}
+}
+async function decodePhoto(file){
+ if(typeof createImageBitmap==='function')try{const bitmap=await createImageBitmap(file);return {image:bitmap,width:bitmap.width,height:bitmap.height,dispose:()=>bitmap.close()}}catch(_){}
+ const url=URL.createObjectURL(file);
+ try{
+  const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url});
+  return {image,width:image.naturalWidth,height:image.naturalHeight,dispose:()=>URL.revokeObjectURL(url)};
+ }catch(_){URL.revokeObjectURL(url);throw localizedError('无法读取此图片，请改用 JPG 或 PNG 格式。')}
+}
+async function compressPhoto(file){
+ const supported=/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)||(!file.type&&/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||''));
+ if(!supported)throw localizedError('请使用 JPG、PNG、WebP 或设备支持的 HEIC 图片。');
+ if(file.size>25*1024*1024)throw localizedError('原始图片不能超过 25 MB。');
+ const source=await decodePhoto(file);
+ try{
+  if(!source.width||!source.height)throw localizedError('无法读取此图片，请改用 JPG 或 PNG 格式。');
+  const scale=Math.min(1,1600/Math.max(source.width,source.height)),canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(source.width*scale));canvas.height=Math.max(1,Math.round(source.height*scale));
+  const context=canvas.getContext('2d');if(!context)throw localizedError('无法读取此图片，请改用 JPG 或 PNG 格式。');
+  context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(source.image,0,0,canvas.width,canvas.height);
+  for(const quality of [.82,.68,.50]){
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+   if(blob&&blob.size<=PHOTO_LIMIT&&blob.type==='image/jpeg')return blob;
+  }
+  throw localizedError('压缩后的图片超过 2 MB，请选择较小的图片。');
+ }finally{source.dispose()}
+}
+async function choosePhotos(input){
+ const lot=input.closest('.expiry-lot'),state=photoDrafts.get(lot),files=[...input.files];input.value='';
+ if(!state||mutating||state.processing||!files.length)return;
+ if(state.items.length+files.length>MAX_PHOTOS){state.error=L('最多只能上传 3 张照片。');renderPhotoForm(lot);return}
+ state.processing=true;state.error='';renderPhotoForm(lot);updateBatchUI();
+ try{
+  for(const file of files){
+   const blob=await compressPhoto(file);
+   if(photoDrafts.get(lot)!==state)return;
+   state.items.push({blob,url:URL.createObjectURL(blob)});
+  }
+ }catch(error){if(photoDrafts.get(lot)===state)state.error=errorDetail(error)}
+ finally{if(photoDrafts.get(lot)===state){state.processing=false;renderPhotoForm(lot);updateBatchUI()}}
+}
+function closePhotoViewer(){
+ viewerRequest++;const dialog=$('photoDialog');
+ if(dialog.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open')}
+ $('photoDialogImage').hidden=true;$('photoDialogImage').removeAttribute('src');$('photoDialogStatus').hidden=true;
+}
+async function openPhoto(item){
+ if(!authorized)return;
+ const request=++viewerRequest,dialog=$('photoDialog'),image=$('photoDialogImage'),message=$('photoDialogStatus');
+ image.hidden=true;image.removeAttribute('src');message.hidden=false;message.textContent=tr('加载图片…');
+ if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','')}
+ try{
+  const url=item.path?await getPhotoUrl(item.path):item.url;
+  if(request!==viewerRequest||!dialog.open||!authorized)return;
+  image.src=url;image.alt=tr('图片');image.hidden=false;message.hidden=true;
+ }catch(_){if(request===viewerRequest&&dialog.open){message.hidden=false;message.textContent=tr('图片无法读取')}}
+}
+async function uploadDraftPhotos(payloads,attempted,userId){
+ let index=0;
+ for(const row of batchRows())for(const lot of lotsOf(row)){
+  const state=photoDrafts.get(lot),paths=[];
+  if(!state||state.processing)throw localizedError('图片仍在处理中，请稍候。');
+  if(state.items.length>MAX_PHOTOS)throw localizedError('最多只能上传 3 张照片。');
+  for(const item of state.items){
+   if(!isCurrent(userId))return;
+   if(item.path){paths.push(item.path);continue}
+   const path=freshPhotoPath();attempted.push(path);notice('appMessage',L('正在上传图片…'));
+   const {error}=await client.storage.from(PHOTO_BUCKET).upload(path,item.blob,{contentType:'image/jpeg',upsert:false,cacheControl:'3600'});
+   if(error)throw localizedError('图片上传失败：{detail}',{detail:errorDetail(error)});
+   paths.push(path);
+  }
+  payloads[index++].photo_paths=paths;
+ }
+ if(index!==payloads.length)throw localizedError('请确认记录日期与批次数量。');
+}
+async function cleanupPhotos(paths,userId){
+ if(!isCurrent(userId))return;
+ const unique=[...new Set(paths.filter(photoPathValid))];
+ for(let i=0;i<unique.length;i+=25){
+  if(!isCurrent(userId))return;
+  try{await client.storage.from(PHOTO_BUCKET).remove(unique.slice(i,i+25))}catch(_){}
+ }
+}
+$('closePhotoDialog').onclick=closePhotoViewer;
+$('photoDialog').addEventListener('click',e=>{if(e.target===$('photoDialog'))closePhotoViewer()});
+$('photoDialog').addEventListener('close',()=>{viewerRequest++;$('photoDialogImage').hidden=true;$('photoDialogImage').removeAttribute('src');$('photoDialogStatus').hidden=true});
+
 function updateBatchUI(){
  const list=batchRows(),edit=!!editingId,count=totalLots();
  list.forEach((row,i)=>{
@@ -254,11 +441,11 @@ function updateBatchUI(){
   row.querySelector('.batch-row-actions').hidden=edit;
   row.querySelector('[data-row-action="remove"]').disabled=mutating||list.length<=1;
   row.querySelector('[data-row-action="copy"]').disabled=mutating||count+lots.length>MAX_BATCH;
-  row.querySelector('.lot-toolbar').hidden=edit;
+  row.querySelector('.lot-toolbar').hidden=false;
   row.querySelector('[data-lot-action="add"]').disabled=mutating||count>=MAX_BATCH;
   row.querySelector('.lot-summary').textContent=tr('合计')+': '+([...sums].map(([u,q])=>q+' '+unitLabel(u,q)).join(' · ')||'0');
-  lots.forEach((lot,j)=>{const rm=lot.querySelector('[data-lot-action="remove"]');rm.disabled=mutating||lots.length<=1;rm.hidden=edit;rm.setAttribute('aria-label',tr('移除第 {n} 个到期日期',{n:j+1}));
-   const quantities=quantitiesOf(lot);
+  lots.forEach((lot,j)=>{const rm=lot.querySelector('[data-lot-action="remove"]');rm.disabled=mutating||lots.length<=1||(edit&&j===0);rm.hidden=edit&&j===0;rm.setAttribute('aria-label',tr('移除第 {n} 个到期日期',{n:j+1}));
+   const quantities=quantitiesOf(lot);updatePhotoControls(lot);
    lot.querySelector('[data-qty-action="add"]').disabled=mutating||quantities.length>=MAX_QUANTITY_LINES;
    quantities.forEach((entry,k)=>{const btn=entry.querySelector('[data-qty-action="remove"]');btn.hidden=quantities.length<=1;btn.disabled=mutating||quantities.length<=1;btn.setAttribute('aria-label',tr('移除第 {n} 个数量',{n:k+1}))});
   });
@@ -266,7 +453,7 @@ function updateBatchUI(){
  $('batchToolbar').hidden=edit;$('batchDateHint').hidden=edit;
  $('batchCount').textContent=tr('{goods} 种货物 · {lots} 个到期批次',{goods:list.length,lots:count});
  $('addGoodsRow').disabled=mutating||count>=MAX_BATCH;
- $('saveGoods').textContent=edit?tr('保存修改'):tr('保存全部（{n} 条）',{n:count});
+ $('saveGoods').textContent=edit?(count>1?tr('保存修改及新增 {n} 个日期',{n:count-1}):tr('保存修改')):tr('保存全部（{n} 条）',{n:count});$('saveGoods').disabled=mutating||[...photoDrafts.values()].some(state=>state.processing);
 }
 function addQuantity(lot,values={}){
  if(quantitiesOf(lot).length>=MAX_QUANTITY_LINES)return null;
@@ -284,12 +471,13 @@ function addLot(row,values={}){
  const seq=++lotSerial,id=key=>key+'-lot-'+seq,lot=document.createElement('div');lot.className='expiry-lot';
  lot.innerHTML=`<div class="field expiry-field"><label for="${id('expiry')}"><span data-i18n="到期日期">到期日期</span> <span class="required">*</span></label><input id="${id('expiry')}" data-field="expiry_date" type="date" required></div>
  <div class="quantity-group"><div class="quantity-list"></div><button type="button" class="btn small qty-add" data-qty-action="add" data-i18n="＋ 添加数量">＋ 添加数量</button></div>
- <button type="button" class="btn small danger lot-remove" data-lot-action="remove" data-i18n="移除日期">移除日期</button>`;
+ <button type="button" class="btn small danger lot-remove" data-lot-action="remove" data-i18n="移除日期">移除日期</button>
+ <div class="photo-field"><label data-i18n="本批次图片（可选）">本批次图片（可选）</label><div class="photo-toolbar"><button type="button" class="btn small" data-photo-action="choose" data-i18n="＋ 上传图片">＋ 上传图片</button><input type="file" accept="image/*" multiple data-photo-file hidden><span class="sub" data-i18n="每个到期日期最多 3 张图片。">每个到期日期最多 3 张图片。</span><span class="photo-count"></span></div><div class="photo-thumbs"></div></div>`;
  const expiry=lot.querySelector('[data-field="expiry_date"]');expiry.value=values.expiry_date||'';expiry.disabled=mutating;
  const p=values.box_qty!==undefined||values.other_qty!==undefined?values:quantityParts(values);
  const quantities=Array.isArray(values.quantities)?values.quantities:[{qty:p.box_qty,unit:'箱'},{qty:p.bucket_qty,unit:'桶'},{qty:p.other_qty,unit:p.other_unit||''}].filter(v=>v.qty>0);
  (quantities.length?quantities:[{}]).forEach(value=>addQuantity(lot,value));
- translatedNodes(lot);row.querySelector('.expiry-lots').append(lot);return lot;
+ initPhotoDraft(lot,values);translatedNodes(lot);row.querySelector('.expiry-lots').append(lot);renderPhotoForm(lot);return lot;
 }
 function addGoodsRow(values={},after=null){
  const desired=Array.isArray(values.lots)&&values.lots.length?values.lots:[values];
@@ -308,14 +496,14 @@ function addGoodsRow(values={},after=null){
  desired.forEach(lot=>addLot(row,lot));translatedNodes(row);updateBatchUI();return row
 }
 function hasDraft(){
- return batchRows().length>1||totalLots()>1||($('recordDate').value&&$('recordDate').value!==todayISO())||batchRows().some(row=>{const p=readProduct(row);return !!(p.goods_name||p.goods_code||p.storage_location||p.note||p.lots.some(l=>l.expiry_date||l.quantities.some(q=>q.qty||q.unit)))});
+ return batchRows().length>1||totalLots()>1||($('recordDate').value&&$('recordDate').value!==todayISO())||batchRows().some(row=>{const p=readProduct(row);return !!(p.goods_name||p.goods_code||p.storage_location||p.note||p.lots.some(l=>l.expiry_date||l.photos.length||l.quantities.some(q=>q.qty||q.unit)))});
 }
 function resetForm(){
- editingId=null;editingVersion=null;$('goodsForm').reset();$('recordDate').value=todayISO();$('goodsRows').replaceChildren();renderFormLabels();$('clearForm').hidden=false;$('cancelEdit').hidden=true;addGoodsRow()
+ editingId=null;editingVersion=null;clearPhotoDrafts();$('goodsForm').reset();$('recordDate').value=todayISO();$('goodsRows').replaceChildren();renderFormLabels();$('clearForm').hidden=false;$('cancelEdit').hidden=true;addGoodsRow()
 }
 function startEdit(r){
  if(!editingId&&hasDraft()&&!confirm(tr('尚有未保存的批量记录，确定放弃并编辑已有记录吗？')))return;
- editingId=r.id;editingVersion=r.updated_at;$('recordDate').value=r.record_date;$('goodsRows').replaceChildren();addGoodsRow({...r,lots:[{expiry_date:r.expiry_date,...quantityParts(r)}]});renderFormLabels();$('cancelEdit').hidden=false;$('clearForm').hidden=true;tab('entry');batchRows()[0].querySelector('[data-field="goods_name"]').focus()
+ editingId=r.id;editingVersion=r.updated_at;clearPhotoDrafts();$('recordDate').value=r.record_date;$('goodsRows').replaceChildren();addGoodsRow({...r,lots:[{expiry_date:r.expiry_date,...quantityParts(r),photo_paths:r.photo_paths}]});renderFormLabels();$('cancelEdit').hidden=false;$('clearForm').hidden=true;tab('entry');batchRows()[0].querySelector('[data-field="goods_name"]').focus()
 }
 function setBusy(value){
  mutating=value;for(const id of ['refresh','logout'])$(id).disabled=value;
@@ -368,7 +556,7 @@ async function loadRows(){
  finally{if(id===requestId&&isCurrent(userId)){loading=false;$('refresh').disabled=mutating;render()}}
 }
 async function checkAccess(nextSession){
- const check=++accessRequest;requestId++;session=nextSession;authorized=false;rows=[];loading=false;readFailed=false;editingId=null;editingVersion=null;setBusy(false);notice('appMessage');
+ const check=++accessRequest;requestId++;clearPhotoDrafts();clearPhotoCache();$('goodsRows').replaceChildren();session=nextSession;authorized=false;rows=[];loading=false;readFailed=false;editingId=null;editingVersion=null;setBusy(false);notice('appMessage');
  if(!session){settingPassword=false;authView('login');return}
  if(settingPassword){authView('new');return}
  screen('startup');notice('startup',L('正在验证员工权限…'));
@@ -399,41 +587,47 @@ $('cancelEdit').onclick=()=>{resetForm();tab('records')};
 $('addGoodsRow').onclick=()=>{if(mutating||editingId)return;const row=addGoodsRow();row?.querySelector('[data-field="goods_name"]').focus()};
 $('goodsRows').onclick=e=>{
  if(mutating)return;
- const button=e.target.closest('[data-row-action],[data-lot-action],[data-qty-action]');if(!button)return;
+ const button=e.target.closest('[data-row-action],[data-lot-action],[data-qty-action],[data-photo-action]');if(!button)return;
  const row=button.closest('.batch-row');if(!row)return;
+ if(button.dataset.photoAction){handlePhotoAction(button);return}
  if(button.dataset.qtyAction){
   const lot=button.closest('.expiry-lot');if(!lot)return;
   if(button.dataset.qtyAction==='add'){const entry=addQuantity(lot);updateBatchUI();entry?.querySelector('[data-field="qty"]').focus()}
   if(button.dataset.qtyAction==='remove'&&quantitiesOf(lot).length>1){button.closest('.quantity-row')?.remove();updateBatchUI()}
   return;
  }
- if(editingId)return;
- if(button.dataset.rowAction==='remove'&&batchRows().length>1){row.remove();updateBatchUI()}
+ if(button.dataset.rowAction&&editingId)return;
+ if(button.dataset.rowAction==='remove'&&batchRows().length>1){lotsOf(row).forEach(disposePhotoDraft);row.remove();updateBatchUI()}
  if(button.dataset.rowAction==='copy'){const copy=addGoodsRow(readProduct(row),row);copy?.querySelector('[data-field="goods_name"]').focus()}
  if(button.dataset.lotAction==='add'){const lot=addLot(row);updateBatchUI();lot?.querySelector('[data-field="expiry_date"]').focus()}
- if(button.dataset.lotAction==='remove'&&lotsOf(row).length>1){button.closest('.expiry-lot')?.remove();updateBatchUI()}
+ if(button.dataset.lotAction==='remove'&&lotsOf(row).length>1){const lot=button.closest('.expiry-lot');if(lot&&(!editingId||lot!==lotsOf(row)[0])){disposePhotoDraft(lot);lot.remove();updateBatchUI()}}
 };
 $('goodsRows').addEventListener('input',e=>{if(e.target.dataset.field==='qty')updateBatchUI()});
-$('goodsRows').addEventListener('change',e=>{if(e.target.dataset.field==='unit_choice')updateBatchUI()});
+$('goodsRows').addEventListener('change',e=>{if(e.target.dataset.field==='unit_choice')updateBatchUI();if(e.target.hasAttribute('data-photo-file'))choosePhotos(e.target)});
 $('goodsForm').addEventListener('submit',async e=>{
  e.preventDefault();if(mutating||!authorized)return;
+ if([...photoDrafts.values()].some(state=>state.processing)){notice('appMessage',L('图片仍在处理中，请稍候。'),'error');return}
  const recordDate=$('recordDate').value;
  let payloads;try{payloads=preparePayloads(recordDate)}catch(error){notice('appMessage',errorDetail(error),'error');return}
- const userId=session.user.id,id=editingId,version=editingVersion;setBusy(true);notice('appMessage');
+ const userId=session.user.id,id=editingId,version=editingVersion,attemptedPhotos=[],oldPaths=id?validPhotoPaths(rows.find(r=>r.id===id)?.photo_paths):[];setBusy(true);notice('appMessage');
  try{
+  await uploadDraftPhotos(payloads,attemptedPhotos,userId);
+  if(!isCurrent(userId))return;
+  notice('appMessage');
   if(id){
-   const {data,error}=await client.from('expiry_goods').update(payloads[0]).eq('id',id).eq('updated_at',version).select('id').maybeSingle();
-   if(error)throw error;if(!data)throw localizedError('记录已被其他员工修改，请刷新后再试。');
+   const {data,error}=await client.rpc('save_expiry_goods_edit',{p_id:id,p_expected:version,p_entries:payloads});
+   if(error)throw error;if(data===0)throw localizedError('记录已被其他员工修改，请刷新后再试。');if(data!==payloads.length){await cleanupPhotos(attemptedPhotos,userId);if(isCurrent(userId))notice('appMessage',L('云端返回的保存结果不明确，请先返回记录页刷新核对，避免重复提交。'),'error');return}
   }else{
    const {data,error}=await client.from('expiry_goods').insert(payloads).select('id');
    if(error)throw error;
-   if(!Array.isArray(data)||data.length!==payloads.length){if(isCurrent(userId))notice('appMessage',L('云端返回的保存结果不明确，请先返回记录页刷新核对，避免重复提交。'),'error');return}
+   if(!Array.isArray(data)||data.length!==payloads.length){await cleanupPhotos(attemptedPhotos,userId);if(isCurrent(userId))notice('appMessage',L('云端返回的保存结果不明确，请先返回记录页刷新核对，避免重复提交。'),'error');return}
   }
-  if(!isCurrent(userId))return;const count=payloads.length;resetForm();$('search').value='';$('filter').value='all';selectDate(recordDate);tab('records');const ok=await loadRows();
-  if(isCurrent(userId))notice('appMessage',ok?(id?L('货物修改已保存到云端。'):L('已将 {n} 个到期批次保存到云端。',{n:count})):L('货物已保存，但列表读取失败，请刷新。'),ok?'success':'error')
- }catch(error){if(isCurrent(userId))notice('appMessage',L('保存失败：{detail}',{detail:errorDetail(error)}),'error')}finally{if(isCurrent(userId))setBusy(false)}
+  if(!isCurrent(userId))return;await cleanupPhotos(oldPaths.filter(path=>!payloads.some(p=>p.photo_paths.includes(path))),userId);if(!isCurrent(userId))return;const count=payloads.length;resetForm();$('search').value='';$('filter').value='all';selectDate(recordDate);tab('records');const ok=await loadRows();
+  if(isCurrent(userId))notice('appMessage',ok?(id?(count>1?L('已保存修改及新增 {n} 个到期批次。',{n:count-1}):L('货物修改已保存到云端。')):L('已将 {n} 个到期批次保存到云端。',{n:count})):L('货物已保存，但列表读取失败，请刷新。'),ok?'success':'error')
+ }catch(error){await cleanupPhotos(attemptedPhotos,userId);if(isCurrent(userId))notice('appMessage',L('保存失败：{detail}',{detail:errorDetail(error)}),'error')}finally{if(isCurrent(userId))setBusy(false)}
 });
 $('recordList').onclick=async e=>{
+ const preview=e.target.closest('button[data-view-photo]');if(preview){if(authorized)openPhoto({path:preview.dataset.viewPhoto});return}
  const button=e.target.closest('button[data-action]');if(!button||mutating||loading||!authorized)return;
  const row=rows.find(r=>r.id===button.dataset.id);if(!row)return;
  if(button.dataset.action==='edit'){startEdit(row);return}
@@ -444,7 +638,7 @@ $('recordList').onclick=async e=>{
   const query=deleting?client.from('expiry_goods').delete():client.from('expiry_goods').update({handled:!row.handled});
   const {data,error}=await query.eq('id',row.id).eq('updated_at',row.updated_at).select('id').maybeSingle();
   if(error)throw error;if(!data)throw localizedError('记录已被其他员工修改，请刷新后再试。');
-  if(!isCurrent(userId))return;const ok=await loadRows();if(isCurrent(userId)&&ok)notice('appMessage',L(deleting?'记录已删除。':'处理状态已更新。'),'success')
+  if(!isCurrent(userId))return;if(deleting)await cleanupPhotos(validPhotoPaths(row.photo_paths),userId);if(!isCurrent(userId))return;const ok=await loadRows();if(isCurrent(userId)&&ok)notice('appMessage',L(deleting?'记录已删除。':'处理状态已更新。'),'success')
  }catch(error){if(isCurrent(userId))notice('appMessage',L('操作失败：{detail}',{detail:errorDetail(error)}),'error')}finally{if(isCurrent(userId))setBusy(false)}
 };
 function csvCell(value){let s=String(value??'');if(/^\s*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
