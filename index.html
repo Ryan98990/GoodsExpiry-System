@@ -180,7 +180,7 @@ function render(){renderStats();renderDateOptions();renderList()}
 function selectDate(date){selectedDate=date;render()}
 function tab(name){document.querySelectorAll('.tab').forEach(btn=>{btn.classList.toggle('active',btn.dataset.tab===name);btn.setAttribute('aria-selected',String(btn.dataset.tab===name))});$('records').hidden=name!=='records';$('entry').hidden=name!=='entry';if(name==='records')render()}
 const MAX_BATCH=100, MAX_QTY=2147483647;
-const UNITS=['箱','桶','包','件','瓶','支','袋','罐','盒','个','条','卷','套','扎','板','提','片','粒','公斤','克','升','毫升'];
+const UNITS=['桶','包','瓶','支','罐','盒','条','卷','套','扎','板','提','片','粒','公斤','克','升','毫升'];
 const MAX_QUANTITY_LINES=3;
 const CUSTOM_UNIT='__custom__';
 let rowSerial=0, lotSerial=0, qtySerial=0;
