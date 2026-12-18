@@ -514,18 +514,83 @@ $('stockManagementView').onchange=e=>{
    return;
   }
 
-  box.innerHTML=`
-   <div class="stock-list">
-    ${data.map(item=>`
-     <div class="card">
-      <h3>${escapeHtml(item.goods_name)}</h3>
-      <p>到期日期：${escapeHtml(item.expiry_date)}</p>
-      <p>存放位置：${escapeHtml(item.storage_location||'-')}</p>
-      <strong>库存：${item.quantity} ${escapeHtml(item.quantity_unit)}</strong>
+ const grouped=new Map();
+
+data.forEach(item=>{
+ const name=item.goods_name;
+ if(!grouped.has(name))grouped.set(name,[]);
+ grouped.get(name).push(item);
+});
+
+const palettes=[
+ ['#254b70','#6da9e8'],
+ ['#245447','#63c7a0'],
+ ['#55416f','#b89ae8'],
+ ['#72502d','#e5b36d'],
+ ['#63404b','#e58da3'],
+ ['#385b60','#80cbd0']
+];
+
+box.innerHTML=`
+ <div class="stock-list" style="display:grid;gap:20px">
+  ${Array.from(grouped.entries()).map(([name,items],index)=>{
+   const totals=new Map();
+
+   items.forEach(item=>{
+    const unit=item.quantity_unit||'未设置单位';
+    totals.set(unit,(totals.get(unit)||0)+Number(item.quantity||0));
+   });
+
+   const totalText=Array.from(totals.entries())
+    .map(([unit,qty])=>qty+' '+unit)
+    .join('、');
+
+   const color=palettes[index%palettes.length];
+
+   return `
+    <div class="card" style="
+     background:${color[0]};
+     border:1px solid ${color[1]};
+     border-left:6px solid ${color[1]};
+     padding:22px;
+     margin-bottom:0;
+    ">
+
+     <h3>${escapeHtml(name)}</h3>
+
+     <p style="margin-top:8px">
+      总库存：<strong>${escapeHtml(totalText)}</strong>
+     </p>
+
+     <div style="display:grid;gap:12px;margin-top:18px">
+
+      ${items.map(item=>`
+       <div style="
+        background:rgba(0,0,0,.18);
+        border:1px solid rgba(255,255,255,.15);
+        border-radius:10px;
+        padding:15px;
+       ">
+
+        <strong>到期日期：${escapeHtml(item.expiry_date)}</strong>
+
+        <p style="margin-top:6px">
+         存放位置：${escapeHtml(item.storage_location||'-')}
+        </p>
+
+        <strong>
+         库存：${Number(item.quantity)} ${escapeHtml(item.quantity_unit)}
+        </strong>
+
+       </div>
+      `).join('')}
+
      </div>
-    `).join('')}
-   </div>
-  `;
+    </div>
+   `;
+  }).join('')}
+ </div>
+`;
  }catch(error){
   box.innerHTML='<p>读取失败：'+escapeHtml(error.message)+'</p>';
  }
