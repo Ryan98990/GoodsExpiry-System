@@ -208,6 +208,32 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
     padding: 18px;
   }
 }
+/* Main navigation spacing */
+#app .tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 28px;
+}
+
+#app .tabs .tab {
+  min-height: 58px;
+  padding: 14px;
+  white-space: normal;
+  line-height: 1.5;
+}
+
+@media(max-width: 900px) {
+  #app .tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media(max-width: 480px) {
+  #app .tabs {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
 </head>
 <body>
