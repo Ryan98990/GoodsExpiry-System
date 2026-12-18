@@ -148,6 +148,66 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
 
 [hidden]{display:none!important}#goodsRows .etika-row .packing,#goodsRows .etika-row .qty-add,#goodsRows .etika-row .qty-remove,#goodsRows .etika-row .quantity-row>.field:nth-child(2){display:none}
 #goodsRows .etika-row .quantity-row{grid-template-columns:1fr}
+/* Inventory Management - Spacious Layout */
+
+#stockManagement {
+  padding: 30px;
+}
+
+#stockManagement .section-head {
+  margin-bottom: 28px;
+}
+
+#stockManagementView {
+  margin-bottom: 24px;
+}
+
+#stockOverview h3,
+#stockReceiving h3 {
+  margin-top: 24px;
+  margin-bottom: 18px;
+}
+
+#stockBrandFilter {
+  margin-bottom: 20px;
+}
+
+#stockOverviewList {
+  margin-top: 24px;
+}
+
+#stockOverviewList .stock-list {
+  display: grid;
+  gap: 28px !important;
+}
+
+#stockOverviewList .stock-list > .card {
+  padding: 26px;
+  border-radius: 16px;
+}
+
+#stockOverviewList .stock-list > .card h3 {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+
+#stockOverviewList .stock-list > .card p {
+  margin-bottom: 10px;
+}
+
+@media(max-width:600px) {
+  #stockManagement {
+    padding: 16px;
+  }
+
+  #stockOverviewList .stock-list {
+    gap: 20px !important;
+  }
+
+  #stockOverviewList .stock-list > .card {
+    padding: 18px;
+  }
+}
 </style>
 </head>
 <body>
