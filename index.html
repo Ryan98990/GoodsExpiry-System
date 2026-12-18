@@ -575,9 +575,33 @@ function isEtika(){return area==='281e5ef1-868c-4d66-9a9e-155d9775177a'}
 translations['到期日期与箱数']={en:'Expiry dates and cartons',ms:'Tarikh luput dan bilangan karton'};
 translations['请填写大于 0 的箱数。']={en:'Enter a positive carton count.',ms:'Masukkan bilangan karton melebihi sifar.'};
 function locationOptionsHTML(value){
- const locations=isEtika()?['A','B','C','D']:['Loading Room','Stock Room'],legacy=String(value??'').trim();
- const option=(location,old=false)=>'<option value="'+escapeHtml(location)+'" data-location-label="'+escapeHtml(location)+'"'+(old?' data-legacy-location':'')+'>'+escapeHtml(locationLabel(location)+(old?' ('+tr('旧记录')+')':''))+'</option>';
- return '<option value="" data-i18n="请选择存放位置">'+escapeHtml(tr('请选择存放位置'))+'</option>'+locations.map(location=>option(location)).join('')+(legacy&&!locations.includes(legacy)?option(legacy,true):'');
+ const title=String(areas.find(a=>a.id===area)?.title||'')
+  .toLowerCase()
+  .replace(/[^a-z0-9]/g,'');
+
+ let locations;
+
+ if(title.includes('etika')){
+  locations=['A1','A','B','C'];
+ }else if(title.includes('yeos')){
+  locations=['A2','D'];
+ }else{
+  locations=['Loading Room','Stock Room'];
+ }
+
+ const legacy=String(value??'').trim();
+
+ const option=(location,old=false)=>
+  '<option value="'+escapeHtml(location)+'" data-location-label="'+escapeHtml(location)+'"'+
+  (old?' data-legacy-location':'')+'>'+
+  escapeHtml(locationLabel(location)+(old?' ('+tr('旧记录')+')':''))+
+  '</option>';
+
+ return '<option value="" data-i18n="请选择存放位置">'+
+  escapeHtml(tr('请选择存放位置'))+
+  '</option>'+
+  locations.map(location=>option(location)).join('')+
+  (legacy&&!locations.includes(legacy)?option(legacy,true):'');
 }
 function expiryOrder(a,b){
  const rank=r=>!r.quantity?2:r.expiry_date<displayedDay?1:0;
