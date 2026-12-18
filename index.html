@@ -175,7 +175,7 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
  <h2 id="seriesHeading" data-i18n="分类">分类</h2>
  <p id="seriesProduct"></p>
  <label for="seriesChoice" data-i18n="系列">系列</label>
- <select id="seriesChoice" aria-describedby="seriesHint"><option value="" data-i18n="未分类">未分类</option><option>Knorr</option><option>Lady's Choice</option></select>
+ <select id="seriesChoice" aria-describedby="seriesHint"><option value="" data-i18n="未分类">未分类</option><option>Knorr</option><option>Lady's Choice</option><option value="Carte D’Or">Carte D’Or</option></select>
  <small id="seriesHint"></small>
  <div class="actions"><button type="button" class="btn" id="seriesCancel" data-i18n="取消">取消</button><button type="submit" class="btn returnBtn" id="seriesSave" data-i18n="保存分类">保存分类</button></div>
 </form></dialog>
@@ -195,7 +195,7 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
    <div class="record-layout">
     <div class="card">
      <div class="section-head"><div><h2 id="listTitle" data-i18n="全部记录日期">全部记录日期</h2><p id="listCount" class="record-count" data-i18n="正在读取记录…">正在读取记录…</p></div><div class="actions"><button id="refresh" class="btn small" data-i18n="刷新">刷新</button><button id="exportCsv" hidden class="btn small" data-i18n="导出 CSV">导出 CSV</button></div></div>
-     <div class="brandFilter"><label for="brandFilter" data-i18n="系列">系列</label><select id="brandFilter"><option value="all" data-i18n="全部系列">全部系列</option><option value="Knorr">Knorr</option><option value="Lady's Choice">Lady's Choice</option><option value="" data-i18n="未分类">未分类</option></select></div><div class="filters">
+     <div class="brandFilter"><label for="brandFilter" data-i18n="系列">系列</label><select id="brandFilter"><option value="all" data-i18n="全部系列">全部系列</option><option value="Knorr">Knorr</option><option value="Lady's Choice">Lady's Choice</option><option value="Carte D’Or">Carte D’Or</option><option value="" data-i18n="未分类">未分类</option></select></div><div class="filters">
       <div><label for="recordDateFilter" data-i18n="记录日期">记录日期</label><select id="recordDateFilter"><option value="" data-i18n="全部日期">全部日期</option></select></div>
       <div><label for="search" data-i18n="搜索货物">搜索货物</label><input id="search" type="search" placeholder="名称、编号或存放位置" data-i18n-placeholder="名称、编号或存放位置"></div>
       <div><label for="filter" data-i18n="到期状态">到期状态</label><select id="filter"><option value="all" data-i18n="全部状态">全部状态</option><option value="empty" data-i18n="已出完">已出完</option><option value="expired" data-i18n="已过期">已过期</option><option value="soon" data-i18n="60 天内到期">60 天内到期</option><option value="normal" data-i18n="超过 60 天">超过 60 天</option><option value="handled" data-i18n="已处理">已处理</option><option value="pending" data-i18n="所有未处理">所有未处理</option></select></div>
@@ -827,7 +827,7 @@ function addGoodsRow(values={},after=null){
  if(totalLots()+desired.length>MAX_BATCH)return null;
  const seq=++rowSerial,id=key=>key+'-'+seq,row=document.createElement('article');row.className='batch-row';
  row.innerHTML=`<div class="batch-row-head"><span class="batch-row-title"></span><div class="batch-row-actions"><button type="button" class="btn small" data-row-action="copy" data-i18n="复制货物">复制货物</button><button type="button" class="btn small danger" data-row-action="remove" data-i18n="移除货物">移除货物</button></div></div>
- <div class="packing"><div><label for="${id('series')}" data-i18n="系列">系列</label><select id="${id('series')}" data-field="series"><option value="" data-i18n="未分类">未分类</option><option value="Knorr">Knorr</option><option value="Lady's Choice">Lady's Choice</option></select></div><div><label for="${id('pack')}" data-i18n="每箱数量（可选）">每箱数量（可选）</label><input id="${id('pack')}" data-field="pack_size" type="number" min="1" step="1" max="2147483647" placeholder="12"></div></div><div class="batch-fields">
+ <div class="packing"><div><label for="${id('series')}" data-i18n="系列">系列</label><select id="${id('series')}" data-field="series"><option value="" data-i18n="未分类">未分类</option><option value="Knorr">Knorr</option><option value="Lady's Choice">Lady's Choice</option><option value="Carte D’Or">Carte D’Or</option></select></div><div><label for="${id('pack')}" data-i18n="每箱数量（可选）">每箱数量（可选）</label><input id="${id('pack')}" data-field="pack_size" type="number" min="1" step="1" max="2147483647" placeholder="12"></div></div><div class="batch-fields">
   <div class="field name-field"><label for="${id('goodsName')}"><span data-i18n="货物名称">货物名称</span> <span class="required">*</span></label><input id="${id('goodsName')}" data-field="goods_name" maxlength="200" placeholder="输入货物名称" data-i18n-placeholder="输入货物名称" required></div>
   <div class="field"><label for="${id('goodsCode')}" data-i18n="货物编号 / 条码">货物编号 / 条码</label><input id="${id('goodsCode')}" data-field="goods_code" maxlength="100" placeholder="可选" data-i18n-placeholder="可选"></div>
   <div class="field"><label for="${id('location')}" data-i18n="存放位置">存放位置</label><select id="${id('location')}" data-field="storage_location">${locationOptionsHTML(values.storage_location)}</select></div>
