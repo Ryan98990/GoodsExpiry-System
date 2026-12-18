@@ -807,7 +807,13 @@ function totalLots(){return batchRows().reduce((a,r)=>a+lotsOf(r).length,0)}
 function fieldValue(el,key){const f=el.querySelector('[data-field="'+key+'"]');return f?f.value:''}
 function quantitiesOf(lot){return Array.from(lot.querySelectorAll('.quantity-row'))}
 function readQuantity(entry){
- return {qty:Number(fieldValue(entry,'qty')),unit:isEtika()?'箱':fieldValue(entry,'unit_choice').trim()};
+ const areaTitle=String(areas.find(a=>a.id===area)?.title||'').toLowerCase();
+ const fixedBox=isEtika()||areaTitle.includes('yeo');
+
+ return {
+  qty:Number(fieldValue(entry,'qty')),
+  unit:fixedBox?'箱':fieldValue(entry,'unit_choice').trim()
+ };
 }
 function readLot(lot){return {cartons:Number(fieldValue(lot,'cartons'))||0,expiry_date:fieldValue(lot,'expiry_date'),quantities:quantitiesOf(lot).map(readQuantity),photos:photoDrafts.get(lot)?.items.map(item=>item.path?{path:item.path}:{blob:item.blob})||[]}}
 function readProduct(row){return {series:fieldValue(row,'series'),pack_size:Number(fieldValue(row,'pack_size'))||null,goods_name:fieldValue(row,'goods_name').trim(),goods_code:fieldValue(row,'goods_code').trim(),storage_location:fieldValue(row,'storage_location').trim(),note:fieldValue(row,'note').trim(),lots:lotsOf(row).map(readLot)}}
@@ -1054,7 +1060,9 @@ function updateBatchUI(){
    const quantities=quantitiesOf(lot);updatePhotoControls(lot);
    lot.querySelector('.cartons').hidden=!product.pack_size;
    lot.querySelector('[data-qty-action="add"]').hidden=!!product.pack_size&&!quantities.some(q=>fieldValue(q,'unit_choice')==='箱');
-   for(const entry of quantities)entry.querySelector('label span').textContent=tr(isEtika()?'箱':product.pack_size?'散货':'数量');
+   const areaTitle=String(areas.find(a=>a.id===area)?.title||'').toLowerCase();
+const fixedBox=isEtika()||areaTitle.includes('yeo');
+for(const entry of quantities)entry.querySelector('label span').textContent=tr(fixedBox?'箱':product.pack_size?'散货':'数量');
    lot.querySelector('[data-qty-action="add"]').disabled=mutating||quantities.length>=MAX_QUANTITY_LINES;
    quantities.forEach((entry,k)=>{const btn=entry.querySelector('[data-qty-action="remove"]');btn.hidden=quantities.length<=1;btn.disabled=mutating||quantities.length<=1;btn.setAttribute('aria-label',tr('移除第 {n} 个数量',{n:k+1}))});
    if(edit&&!canAdmin&&j===0)lot.querySelectorAll('.quantity-row input,.quantity-row select,[data-qty-action],[data-field="cartons"]').forEach(x=>x.disabled=true);
@@ -1066,26 +1074,76 @@ function updateBatchUI(){
  $('saveGoods').textContent=edit?(count>1?tr('保存修改及新增 {n} 个日期',{n:count-1}):tr('保存修改')):tr('保存全部（{n} 条）',{n:count});$('saveGoods').disabled=mutating||[...photoDrafts.values()].some(state=>state.processing);
 }
 function addQuantity(lot,values={}){
- if(quantitiesOf(lot).length>=MAX_QUANTITY_LINES)return null;
- const seq=++qtySerial,id=key=>key+'-qty-'+seq,entry=document.createElement('div');entry.className='quantity-row';
- const unit=values.unit||'',legacyOption=unit&&!UNITS.includes(unit)?`<option value="${escapeHtml(unit)}" data-unit-label="${escapeHtml(unit)}" data-legacy-unit>${escapeHtml(unit)}（旧记录）</option>`:'';
- entry.innerHTML=`<div class="field"><label for="${id('qty')}"><span data-i18n="数量">数量</span> <span class="required">*</span></label><input id="${id('qty')}" data-field="qty" type="number" min="0" max="2147483647" step="1" value="0" required></div>
- <div class="field"><label for="${id('unit')}" data-i18n="单位">单位</label><select id="${id('unit')}" data-field="unit_choice"><option value="" data-i18n="请选择单位">请选择单位</option>${UNITS.map(unit=>`<option value="${unit}" data-unit-label="${unit}">${unit}</option>`).join('')}${legacyOption}</select></div>
- <button type="button" class="btn small danger qty-remove" data-qty-action="remove" data-i18n="移除">移除</button>`;
- if(isEtika()){
-  entry.querySelector('select').innerHTML=opt('箱',tr('箱'));
-  entry.querySelector('label span').dataset.i18n='箱';
-  const input=entry.querySelector('input');input.min='1';input.inputMode='numeric';input.placeholder='0';
+ const seq=++qtySerial,id=key=>key+'-qty-'+seq;
+ const entry=document.createElement('div');
+ entry.className='quantity-row';
+
+ const areaTitle=String(areas.find(a=>a.id===area)?.title||'').toLowerCase();
+ const fixedBox=isEtika()||areaTitle.includes('yeo');
+ const unit=fixedBox?'箱':(values.unit||'');
+
+ const legacyOption=unit&&!UNITS.includes(unit)
+  ?`<option value="${escapeHtml(unit)}">${escapeHtml(unit)}</option>`:'';
+
+ if(fixedBox){
+  entry.innerHTML=`
+   <div class="field">
+    <label for="${id('qty')}">
+     <span>箱</span>
+     <span class="required">*</span>
+    </label>
+    <input id="${id('qty')}" data-field="qty"
+     type="number" min="1" max="2147483647"
+     step="1" value="0" required>
+    <input type="hidden" data-field="unit_choice" value="箱">
+   </div>
+   <button type="button" class="qty-remove"
+    data-qty-action="remove" hidden>移除</button>
+  `;
+ }else{
+  entry.innerHTML=`
+   <div class="field">
+    <label for="${id('qty')}">
+     <span>数量</span>
+     <span class="required">*</span>
+    </label>
+    <input id="${id('qty')}" data-field="qty"
+     type="number" min="0" max="2147483647"
+     step="1" value="0" required>
+   </div>
+   <div class="field">
+    <label for="${id('unit')}" data-i18n="单位">单位</label>
+    <select id="${id('unit')}" data-field="unit_choice">
+     <option value="">请选择单位</option>
+     ${UNITS.map(u=>`<option value="${u}">${u}</option>`).join('')}
+     ${legacyOption}
+    </select>
+   </div>
+   <button type="button" class="btn small danger qty-remove"
+    data-qty-action="remove">移除</button>
+  `;
  }
- const initial={qty:isEtika()?(values.qty||''):(values.qty||0),unit_choice:isEtika()?'箱':unit};
- entry.querySelectorAll('[data-field]').forEach(input=>{input.value=initial[input.dataset.field];input.disabled=mutating});
- translatedNodes(entry);lot.querySelector('.quantity-list').append(entry);return entry;
+
+ entry.querySelector('[data-field="qty"]').value=values.qty??0;
+
+ entry.querySelectorAll('[data-field]').forEach(input=>{
+  if(input.type!=='hidden')input.disabled=mutating;
+ });
+
+ const unitInput=entry.querySelector('[data-field="unit_choice"]');
+ if(!fixedBox){
+  unitInput.value=unit;
+  unitInput.disabled=mutating;
+ }
+
+ lot.querySelector('.quantity-list').append(entry);
+ return entry;
 }
 function addLot(row,values={}){
  if(totalLots()>=MAX_BATCH)return null;
  const seq=++lotSerial,id=key=>key+'-lot-'+seq,lot=document.createElement('div');lot.className='expiry-lot';
  lot.innerHTML=`<div class="field expiry-field"><label for="${id('expiry')}"><span data-i18n="到期日期">到期日期</span> <span class="required">*</span></label><input id="${id('expiry')}" data-field="expiry_date" type="date" required></div>
- <div class="quantity-group"><div class="cartons" hidden><label for="${id('cartons')}" data-i18n="整箱">整箱</label><input id="${id('cartons')}" data-field="cartons" type="number" min="0" max="2147483647" step="1" value="0"><small data-i18n="箱数与散货数量分开填写。">箱数与散货数量分开填写。</small></div><div class="quantity-list"></div><button type="button" class="btn small qty-add" data-qty-action="add" data-i18n="＋ 添加数量">＋ 添加数量</button></div>
+ <div class="quantity-group"><div class="cartons" hidden><label for="${id('cartons')}" data-i18n="整箱">整箱</label><input id="${id('cartons')}" data-field="cartons" type="number" min="0" max="2147483647" step="1" value="0"><small data-i18n="箱数与散货数量分开填写。">箱数与散货数量分开填写。</small></div><div class="quantity-list"></div><button type="button" class="btn small qty-add" style="${(isEtika()||String(areas.find(a=>a.id===area)?.title||'').toLowerCase().includes('yeo'))?'display:none':''}" data-qty-action="add" data-i18n="＋ 添加数量">＋ 添加数量</button></div>
  <button type="button" class="btn small danger lot-remove" data-lot-action="remove" data-i18n="移除日期">移除日期</button>
  <div class="photo-field"><label data-i18n="本批次图片（可选）">本批次图片（可选）</label><div class="photo-toolbar"><button type="button" class="btn small" data-photo-action="choose" data-i18n="＋ 上传图片">＋ 上传图片</button><input type="file" accept="image/*" multiple data-photo-file hidden><span class="sub" data-i18n="每个到期日期最多 3 张图片。">每个到期日期最多 3 张图片。</span><span class="photo-count"></span></div><div class="photo-thumbs"></div></div>`;
  lot.querySelector('.photo-field').hidden=!here()?.photos;const expiry=lot.querySelector('[data-field="expiry_date"]');expiry.value=values.expiry_date||'';expiry.disabled=mutating;
@@ -1099,7 +1157,7 @@ function addGoodsRow(values={},after=null){
  if(totalLots()+desired.length>MAX_BATCH)return null;
  const seq=++rowSerial,id=key=>key+'-'+seq,row=document.createElement('article');row.className=isEtika()?'batch-row etika-row':'batch-row';
  row.innerHTML=`<div class="batch-row-head"><span class="batch-row-title"></span><div class="batch-row-actions"><button type="button" class="btn small" data-row-action="copy" data-i18n="复制货物">复制货物</button><button type="button" class="btn small danger" data-row-action="remove" data-i18n="移除货物">移除货物</button></div></div>
- <div class="packing"><div><label for="${id('series')}" data-i18n="系列">系列</label><select id="${id('series')}" data-field="series"><option value="" data-i18n="未分类">未分类</option><option value="Knorr">Knorr</option><option value="Lady's Choice">Lady's Choice</option><option value="Carte D’Or">Carte D’Or</option></select></div><div><label for="${id('pack')}" data-i18n="每箱数量（可选）">每箱数量（可选）</label><input id="${id('pack')}" data-field="pack_size" type="number" min="1" step="1" max="2147483647" placeholder="12"></div></div><div class="batch-fields">
+ <div class="packing" hidden><div><label for="${id('series')}" data-i18n="系列">系列</label><select id="${id('series')}" data-field="series"><option value="" data-i18n="未分类">未分类</option><option value="Knorr">Knorr</option><option value="Lady's Choice">Lady's Choice</option><option value="Carte D’Or">Carte D’Or</option></select></div><div><label for="${id('pack')}" data-i18n="每箱数量（可选）">每箱数量（可选）</label><input id="${id('pack')}" data-field="pack_size" type="number" min="1" step="1" max="2147483647" placeholder="12"></div></div><div class="batch-fields">
   <div class="field name-field"><label for="${id('goodsName')}"><span data-i18n="货物名称">货物名称</span> <span class="required">*</span></label><input id="${id('goodsName')}" data-field="goods_name" maxlength="200" placeholder="输入货物名称" data-i18n-placeholder="输入货物名称" required></div>
   <div class="field"><label for="${id('goodsCode')}" data-i18n="货物编号 / 条码">货物编号 / 条码</label><input id="${id('goodsCode')}" data-field="goods_code" maxlength="100" placeholder="可选" data-i18n-placeholder="可选"></div>
   <div class="field"><label for="${id('location')}" data-i18n="存放位置">存放位置</label><select id="${id('location')}" data-field="storage_location">${locationOptionsHTML(values.storage_location)}</select></div>
@@ -1172,6 +1230,8 @@ function preparePayloads(recordDate){
  const payloads=[],products=batchRows();
  if(!recordDate||!products.length||totalLots()<1||totalLots()>MAX_BATCH)throw localizedError('请确认记录日期与批次数量。');
  const validQty=n=>Number.isInteger(n)&&n>=0&&n<=MAX_QTY;
+ const areaTitle=String(areas.find(a=>a.id===area)?.title||'').toLowerCase();
+const fixedBox=isEtika()||areaTitle.includes('yeo');
  for(let i=0;i<products.length;i++){
   const p=readProduct(products[i]);
   if(!p.goods_name)throw localizedError('请填写货物 {n} 的名称。',{n:i+1});
@@ -1179,8 +1239,11 @@ function preparePayloads(recordDate){
    const l=p.lots[j],prefix=L('货物 {g} 的第 {n} 个到期日期：',{g:i+1,n:j+1});
    if(!l.expiry_date)throw localizedError('{prefix}{detail}',{prefix,detail:L('请填写到期日期。')});
    const totals=new Map();
-   if(!p.pack_size&&l.cartons)throw localizedError('每箱数量须为正整数，每批请选择一个散货单位。');
-   if(p.pack_size){
+   if(fixedBox){
+ l.quantities=l.quantities.map(({qty})=>({qty,unit:'箱'}));
+}
+   if(!fixedBox&&!p.pack_size&&l.cartons)throw localizedError('每箱数量须为正整数，每批请选择一个散货单位。');
+   if(p.pack_size&&!fixedBox){
     const loose=l.quantities.filter(q=>q.unit&&q.unit!=='箱'),boxes=l.quantities.filter(q=>q.unit==='箱').reduce((n,q)=>n+q.qty,0);
     if(!validQty(p.pack_size)||loose.length!==1||l.quantities.some(q=>q.qty&&!q.unit)||!validQty(l.cartons)||!validQty(loose[0].qty))throw localizedError('每箱数量须为正整数，每批请选择一个散货单位。');
     l.quantities=[{unit:loose[0].unit,qty:loose[0].qty+(boxes+l.cartons)*p.pack_size}];
@@ -1188,7 +1251,7 @@ function preparePayloads(recordDate){
    for(const {qty,unit} of l.quantities){
     if(!validQty(qty))throw localizedError('{prefix}{detail}',{prefix,detail:L('数量必须是有效的非负整数。')});
     if(!qty&&!unit)continue;
-    if(isEtika()&&qty<=0)throw localizedError('请填写大于 0 的箱数。');
+    if(fixedBox&&qty<=0)throw localizedError('请填写大于 0 的箱数。');
     if(qty<=0||!unit)throw localizedError('{prefix}{detail}',{prefix,detail:L('请填写大于 0 的数量并选择单位。')});
     if(unit.length>30)throw localizedError('{prefix}{detail}',{prefix,detail:L('单位不能超过 30 个字符。')});
     const total=(totals.get(unit)||0)+qty;
