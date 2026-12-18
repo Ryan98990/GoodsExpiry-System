@@ -182,7 +182,9 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
 
  <div id="app" hidden>
   <div class="warehouseTop"><button id="goHome" class="btn" data-i18n="首页">首页</button><select id="areaPicker" aria-label="Warehouse" data-i18n-aria-label="管理区域"></select></div>
-<nav class="tabs" aria-label="主要分页" data-i18n-aria-label="主要分页"><button type="button" class="tab active" data-tab="records" aria-selected="true" data-i18n="查看日期与记录">查看日期与记录</button><button type="button" class="tab" data-tab="book" aria-selected="false"><span data-i18n="退货簿">退货簿</span> <span id="bookCount"></span></button><button type="button" class="tab" data-tab="entry" hidden aria-selected="false" data-i18n="＋ 记录到期货物">＋ 记录到期货物</button><button type="button" class="tab" data-tab="staff" hidden aria-selected="false" data-i18n="员工管理">员工管理</button><button type="button" class="tab" data-tab="inventory" data-i18n="库存盘点" hidden>库存盘点</button><button type="button" class="tab" data-tab="brands" data-i18n="分类管理" hidden>分类管理</button><button type="button" class="tab" data-tab="audit" data-i18n="操作记录" hidden>操作记录</button></nav>
+<nav class="tabs" aria-label="主要分页" data-i18n-aria-label="主要分页"><button type="button" class="tab active" data-tab="records" aria-selected="true" data-i18n="查看日期与记录">查看日期与记录</button><button type="button" class="tab" data-tab="book" aria-selected="false"><span data-i18n="退货簿">退货簿</span> <span id="bookCount"></span></button><button type="button" class="tab" data-tab="entry" hidden aria-selected="false" data-i18n="＋ 记录到期货物">＋ 记录到期货物</button><button type="button" class="tab" data-tab="staff" hidden aria-selected="false" data-i18n="员工管理">员工管理</button><button type="button" class="tab" data-tab="inventory" data-i18n="库存盘点" hidden>库存盘点</button><button type="button" class="tab" data-tab="brands" data-i18n="分类管理" hidden>分类管理</button><button type="button" class="tab" data-tab="audit" data-i18n="操作记录" hidden>操作记录</button><button type="button" class="tab" data-tab="stockManagement" aria-selected="false">
+📦 库存管理
+</button></nav>
   <div id="appMessage" class="notice" role="status" hidden></div>
 <section class="card" id="whHome" hidden>
 <div class="section-head"><h2 data-i18n="选择管理区域"></h2><button class="btn small" id="refreshHome" data-i18n="刷新"></button></div>
@@ -207,6 +209,123 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
 <form id="countForm"><div id="countList"></div><div class="whFlex"><button id="countSubmit" class="btn primary" data-i18n="提交审核"></button><button type="button" class="btn" id="draftSave" data-i18n="暂存到本机"></button></div></form>
 <h3 data-i18n="待审核"></h3><div id="pendingCounts"></div>
 <h3 data-i18n="盘点历史"></h3><div id="pastCounts"></div></section>
+  <section class="card" id="stockManagement" hidden>
+
+ <div class="section-head">
+  <h2>📦 库存管理（Inventory Management）</h2>
+ </div>
+
+ <div class="field">
+  <label for="stockManagementView">选择功能</label>
+  <select id="stockManagementView">
+   <option value="overview">库存总览（Stock Overview）</option>
+   <option value="receiving">入库记录（Stock Receiving）</option>
+  </select>
+ </div>
+
+<div id="stockOverview">
+
+ <h3>库存总览（Stock Overview）</h3>
+
+ <div class="field">
+  <label for="stockBrandFilter">选择系列</label>
+  <select id="stockBrandFilter">
+   <option value="Knorr">Knorr</option>
+   <option value="Lady's Choice">Lady's Choice</option>
+   <option value="Carte D’Or">Carte D’Or</option>
+  </select>
+ </div>
+
+ <div id="stockOverviewList">
+  <p>正在读取库存...</p>
+ </div>
+
+</div>
+
+<div id="stockReceiving" hidden>
+
+ <h3>📥 入库记录（Stock Receiving）</h3>
+
+ <form id="stockReceivingForm">
+
+  <div class="field">
+ <label for="receivingSeries">选择系列 *</label>
+ <select id="receivingSeries" required>
+  <option value="Knorr">Knorr</option>
+  <option value="Lady's Choice">Lady's Choice</option>
+  <option value="Carte D’Or">Carte D’Or</option>
+ </select>
+</div>
+
+  <div class="field">
+   <label for="receivingGoodsName">货物名称 *</label>
+  <input id="receivingGoodsName"
+ type="text"
+ list="receivingGoodsSuggestions"
+ required
+ placeholder="输入或选择货物名称">
+
+<datalist id="receivingGoodsSuggestions"></datalist>
+  </div>
+
+  <div class="field">
+   <label for="receivingExpiry">到期日期 *</label>
+   <input id="receivingExpiry"
+    type="date" required>
+  </div>
+
+  <div class="field">
+   <label for="receivingDate">入库日期</label>
+   <input id="receivingDate"
+    type="date" readonly>
+  </div>
+
+  <div class="field">
+   <label for="receivingQuantity">入库数量 *</label>
+   <input id="receivingQuantity"
+    type="number" min="1"
+    step="1" required
+    placeholder="输入数量">
+  </div>
+
+  <div class="field">
+   <label for="receivingUnit">单位 *</label>
+   <select id="receivingUnit" required>
+    <option value="">请选择单位</option>
+    <option value="桶">桶</option>
+    <option value="包">包</option>
+    <option value="瓶">瓶</option>
+    <option value="盒">盒</option>
+    <option value="罐">罐</option>
+    <option value="个">个</option>
+   </select>
+  </div>
+
+  <div class="field">
+   <label for="receivingLocation">存放位置 *</label>
+   <select id="receivingLocation" required>
+    <option value="">请选择存放位置</option>
+    <option value="A">A</option>
+    <option value="B">B</option>
+    <option value="C">C</option>
+    <option value="D">D</option>
+    <option value="Racking">Racking（货架）</option>
+    <option value="Loading Room">Loading Room</option>
+    <option value="Stock Room">Stock Room</option>
+   </select>
+  </div>
+
+  <button type="submit" class="btn primary">
+   📥 确认入库
+  </button>
+
+ </form>
+
+ <div id="receivingMessage" class="notice" hidden></div>
+
+</div>
+
+</section>
 <section class="card" id="audit" hidden>
 <div class="section-head"><h2 data-i18n="操作记录"></h2><button class="btn" id="logCsv" data-i18n="导出 CSV"></button></div>
 <div class="whFlex"><input id="logQuery" type="search" data-i18n-placeholder="员工、货物或编号"><select id="logType"></select><label><span data-i18n="开始日期"></span><input type="date" id="logFrom"></label><label><span data-i18n="结束日期"></span><input type="date" id="logTo"></label><button id="reloadLog" class="btn" data-i18n="刷新"></button></div><p class="sub" data-i18n="本区域记录及全站员工变更"></p><div id="logList"></div><button id="logMore" class="btn" data-i18n="显示更多"></button>
@@ -362,6 +481,149 @@ async function enterArea(value,force=false){
 $('goHome').onclick=$('refreshHome').onclick=()=>enterArea('');
 $('areaPicker').onchange=e=>enterArea(e.target.value);
 $('tiles').onclick=e=>{const b=e.target.closest('[data-area]');if(b)enterArea(b.dataset.area)};
+$('stockManagementView').onchange=e=>{
+ const overview=e.target.value==='overview';
+
+ $('stockOverview').hidden=!overview;
+ $('stockReceiving').hidden=overview;
+
+ if(!overview){
+  $('receivingDate').value=todayISO();
+  loadReceivingGoodsSuggestions();
+ }
+};
+ async function loadStockOverview(){
+ const box=$('stockOverviewList');
+ const series=$('stockBrandFilter').value;
+
+ box.innerHTML='<p>正在读取库存...</p>';
+
+ try{
+  const {data,error}=await client
+   .from('expiry_goods')
+   .select('*')
+   .eq('area_id','3aca7f2c-fb62-434c-957b-efc424861e70')
+   .eq('series',series)
+   .eq('handled',false)
+   .order('expiry_date');
+
+  if(error)throw error;
+
+  if(!data.length){
+   box.innerHTML='<p>目前没有库存记录。</p>';
+   return;
+  }
+
+  box.innerHTML=`
+   <div class="stock-list">
+    ${data.map(item=>`
+     <div class="card">
+      <h3>${escapeHtml(item.goods_name)}</h3>
+      <p>到期日期：${escapeHtml(item.expiry_date)}</p>
+      <p>存放位置：${escapeHtml(item.storage_location||'-')}</p>
+      <strong>库存：${item.quantity} ${escapeHtml(item.quantity_unit)}</strong>
+     </div>
+    `).join('')}
+   </div>
+  `;
+ }catch(error){
+  box.innerHTML='<p>读取失败：'+escapeHtml(error.message)+'</p>';
+ }
+}
+
+$('stockBrandFilter').onchange=loadStockOverview;
+ async function loadReceivingGoodsSuggestions(){
+ const list=$('receivingGoodsSuggestions');
+ const series=$('receivingSeries').value;
+
+ list.replaceChildren();
+
+ try{
+  const {data,error}=await client
+   .from('expiry_goods')
+   .select('goods_name')
+   .eq('area_id','3aca7f2c-fb62-434c-957b-efc424861e70')
+   .eq('series',series)
+   .order('goods_name');
+
+  if(error)throw error;
+
+  const names=[...new Set(
+   (data||[])
+    .map(item=>item.goods_name.trim())
+    .filter(Boolean)
+  )];
+
+  names.forEach(name=>{
+   const option=document.createElement('option');
+   option.value=name;
+   list.append(option);
+  });
+
+ }catch(error){
+  notice('receivingMessage',
+   '读取货物失败：'+errorDetail(error),'error');
+ }
+}
+
+$('receivingSeries').onchange=loadReceivingGoodsSuggestions;
+ $('stockReceivingForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+
+ if(!authorized||!canAdd||mutating){
+  notice('receivingMessage','你没有入库权限。','error');
+  return;
+ }
+
+ const series=$('receivingSeries').value;
+ const goodsName=$('receivingGoodsName').value.trim();
+ const expiryDate=$('receivingExpiry').value;
+ const quantity=Number($('receivingQuantity').value);
+ const unit=$('receivingUnit').value;
+ const location=$('receivingLocation').value;
+
+ if(!goodsName||!expiryDate||!Number.isSafeInteger(quantity)||quantity<1||quantity>2147483647||!unit||!location){
+  notice('receivingMessage','请正确填写所有入库资料。','error');
+  return;
+ }
+
+ const button=e.target.querySelector('[type="submit"]');
+ button.disabled=true;
+
+ try{
+  const {data,error}=await client.rpc('receive_expiry_stock',{
+   p_series:series,
+   p_goods_name:goodsName,
+   p_expiry_date:expiryDate,
+   p_quantity:quantity,
+   p_unit:unit,
+   p_storage_location:location
+  });
+
+  if(error)throw error;
+
+  const result=Array.isArray(data)?data[0]:data;
+
+  notice(
+   'receivingMessage',
+   result.was_merged
+    ? '入库成功！已增加原有库存，目前数量：'+result.new_quantity+' '+unit
+    : '入库成功！已建立新的库存批次。',
+   'success'
+  );
+
+  e.target.reset();
+  $('receivingSeries').value=series;
+  $('receivingDate').value=todayISO();
+
+  await loadReceivingGoodsSuggestions();
+
+ }catch(error){
+  notice('receivingMessage','入库失败：'+errorDetail(error),'error');
+ }finally{
+  button.disabled=false;
+ }
+});
 let rankedRows=null,rankedDay=null,ranking;
 function rankLabel(r){
  if(!r.quantity||r.handled||r.expiry_date<displayedDay)return '';
@@ -796,7 +1058,9 @@ function tab(name){
  if(name==='inventory')fetchCounts();
  if(name==='audit')fetchLog();
  if(name==='brands')paintBrands();
- if(name==='entry'&&!canWriteForm()||name==='staff'&&!canAdmin)name='records';document.querySelectorAll('.tab').forEach(btn=>{btn.classList.toggle('active',btn.dataset.tab===name);btn.setAttribute('aria-selected',String(btn.dataset.tab===name))});for(const page of ['records','entry','staff','book','whHome','inventory','brands','audit'])$(page).hidden=page!==name;if(name==='book'){bookDone=false;renderBook();if(authorized&&!loading)loadRows()}else{disconnectPhotoObserver($('bookList'));$('bookList').replaceChildren()}if(name==='records')render();if(name==='staff')loadStaff()}
+ if(name==='stockManagement')loadStockOverview();
+ for(const page of ['records','entry','staff','book','whHome','inventory','brands','audit','stockManagement'])
+ if(name==='entry'&&!canWriteForm()||name==='staff'&&!canAdmin)name='records';document.querySelectorAll('.tab').forEach(btn=>{btn.classList.toggle('active',btn.dataset.tab===name);btn.setAttribute('aria-selected',String(btn.dataset.tab===name))});for(const page of['records','entry','staff','book','whHome','inventory','brands','audit','stockManagement'])$(page).hidden=page!==name;if(name==='book'){bookDone=false;renderBook();if(authorized&&!loading)loadRows()}else{disconnectPhotoObserver($('bookList'));$('bookList').replaceChildren()}if(name==='records')render();if(name==='staff')loadStaff()}
 const MAX_BATCH=100, MAX_QTY=2147483647;
 const UNITS=['桶','包','瓶','盒','罐','个'];
 const MAX_QUANTITY_LINES=3;
