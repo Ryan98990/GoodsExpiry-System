@@ -233,6 +233,13 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
     grid-template-columns: 1fr;
   }
 }
+.btn.returnBtn.returnArmed{background:#ffcd83;color:#291e0c;border-color:#ffdfa5;font-weight:700}
+ .page-choice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;grid-column:1/-1;flex:1 0 100%;padding:12px;margin:10px 0;border:1px solid #bc9155;border-radius:12px;background:#293343;color:#fff1cf;scroll-margin-block:100px}
+.page-choice strong{flex:1 1 220px;white-space:pre-line;overflow-wrap:anywhere;font-size:14px}
+.page-choice select{flex:1 1 180px;max-width:100%}
+.page-choice .page-yes{background:#ffcd83;color:#251e12;border-color:#ffdfae}
+.page-error{display:block;grid-column:1/-1;flex-basis:100%;color:#ffcdc5;font-size:14px;padding:6px 0;overflow-wrap:anywhere}
+[aria-invalid=true]{outline:2px solid #e2897c}
 </style>
 </head>
 <body>
@@ -291,7 +298,7 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
 <div class="section-head"><h2 data-i18n="库存盘点"></h2><button id="reloadCounts" class="btn" data-i18n="刷新"></button></div>
 <p class="sub" data-i18n="填写实际数量，留空保持不变。增加库存须备注，审核通过后才会更新。"></p>
 <div class="whFlex"><input type="search" id="cSearch" data-i18n-placeholder="搜索货物"><select id="cBrand"></select><select id="cPlace"></select><label><span data-i18n="到期日期"></span><input id="cDate" type="date"></label></div>
-<form id="countForm"><div id="countList"></div><div class="whFlex"><button id="countSubmit" class="btn primary" data-i18n="提交审核"></button><button type="button" class="btn" id="draftSave" data-i18n="暂存到本机"></button></div></form>
+<form id="countForm"><div id="countList"></div><div class="page-error" role="alert" id="countWarning" hidden></div><div class="whFlex"><button id="countSubmit" class="btn primary" data-i18n="提交审核"></button><button type="button" class="btn" id="draftSave" data-i18n="暂存到本机"></button></div></form>
 <h3 data-i18n="待审核"></h3><div id="pendingCounts"></div>
 <h3 data-i18n="盘点历史"></h3><div id="pastCounts"></div></section>
   <section class="card" id="stockManagement" hidden>
@@ -483,8 +490,7 @@ Object.assign(translations,{
  '退货簿':{en:'Goods Return Book',ms:'Buku Pulangan Barang'},
  '待退货':{en:'Awaiting return',ms:'Menunggu pemulangan'},
  '处理退货':{en:'Process return',ms:'Proses pemulangan'},
- '确认退货批次和数量？':{en:'Confirm this batch and quantity?',ms:'Sahkan kelompok dan kuantiti ini?'},
- '确定标记为已处理并存入退货簿？':{en:'Mark as handled and save to the returns book?',ms:'Tandakan sebagai selesai dan simpan dalam buku pemulangan?'},
+ '确认退货':{en:'Confirm return',ms:'Sahkan pemulangan'},
  '已确认退货':{en:'Return confirmed',ms:'Pemulangan disahkan'},
  '退货记录':{en:'Return details',ms:'Butiran pemulangan'},
  '核对批次和数量，确认两次后完成退货。':{en:'Check the batch and quantity, then confirm twice.',ms:'Semak kelompok dan kuantiti, kemudian sahkan dua kali.'},
@@ -502,6 +508,8 @@ const rpc=async(n,p)=>{const {data,error}=await client.rpc(n,p);if(error)throw e
 const here=()=>areas.find(a=>a.id===area);
 const problem=e=>notice('appMessage',L('操作失败：{detail}',{detail:e.code==='23505'?tr('重复记录，请刷新。'):e.code==='P0002'?tr('记录已变动，请刷新后重新盘点。'):errorDetail(e)}),'error');
 function whClear(){
+ dismissChoice();countWarning("");
+ cancelPendingReturn();
  if(mutating)setBusy(false);
  clearReceiving();
  areaEpoch++;pageSeq++;areas=[];brands=[];grants=[];area='';brandId=null;countLines=[];countHistory=[];logs=[];
@@ -529,7 +537,7 @@ async function readBrands(){
 async function enterArea(value,force=false){
  $('areaPicker').value=area;
  if(mutating||staffBusy||!authorized)return;
- if(!force&&area&&(editingId||receivingDraft()||hasDraft()||!$('staffFormPanel').hidden||hasCountInput())&&!confirm(tr('切换将清空未保存内容，继续吗？')))return;
+ if(!force&&area&&(editingId||receivingDraft()||hasDraft()||!$('staffFormPanel').hidden||hasCountInput())&&!await pageAsk($('areaPicker'),tr('切换将清空未保存内容，继续吗？')))return;
  clearReceiving();
  const id=++areaEpoch;pageSeq++;requestId++;rows=[];loading=false;readFailed=false;area='';brands=[];logs=[];countLines=[];countHistory=[];selectedDate='';brandId=null;
  resetStaffView();clearPhotoCache();resetForm();$('brandForm').reset();$('filter').value='all';$('search').value='';$('cSearch').value='';$('cDate').value='';$('brandFilter').innerHTML=brandOptions('',true);
@@ -551,6 +559,7 @@ function receivingDraft(){
  return ['receivingGoodsName','receivingQuantity','receivingExpiry','receivingLocation'].some(k=>$(k).value);
 }
 function clearReceiving(){
+ dismissChoice();countWarning("");
  stockRequest++;suggestionRequest++;
  $('stockReceivingForm').reset();
  $('stockReceivingForm').querySelectorAll('input,button,select').forEach(el=>el.disabled=false);
@@ -788,7 +797,7 @@ function paintBrands(){
 }
 async function manage(action,title,id=null){
  if(!canAdmin||mutating||!title?.trim()&&action!=='remove')return;
- if(area&&(editingId||receivingDraft()||hasDraft()||hasCountInput()||!$('staffFormPanel').hidden)&&!confirm(tr('切换将清空未保存内容，继续吗？')))return;
+ if(area&&(editingId||receivingDraft()||hasDraft()||hasCountInput()||!$('staffFormPanel').hidden)&&!await pageAsk(action==='rename'?$('renameArea'):action==='remove'?$('brandList'):$('brandForm'),tr('切换将清空未保存内容，继续吗？')))return;
  const epoch=areaEpoch;setBusy(true);
  try{
   await rpc('wh_manage',{p_action:action,p_area:area||null,p_id:id,p_title:title.trim(),p_color:$('bColor').value,p_pos:Number($('bPos').value),p_enabled:$('bOn').checked});
@@ -799,11 +808,13 @@ $('areaAdd').onsubmit=e=>{e.preventDefault();manage('new',e.target.querySelector
 $('renameArea').onsubmit=e=>{e.preventDefault();manage('rename',e.target.querySelector('input').value)};
 $('brandForm').onreset=()=>brandId=null;
 $('brandForm').onsubmit=e=>{e.preventDefault();manage(brandId?'edit':'add',$('bTitle').value,brandId)};
-$('brandList').onclick=e=>{
+$('brandList').onclick=async e=>{
  const {change,remove}=e.target.dataset,b=brands[change??remove];if(!b)return;
  if(change!=null){brandId=b.id;$('bTitle').value=b.title;$('bColor').value=b.color;$('bOn').checked=b.enabled;$('bPos').value=b.position;$('bTitle').focus();return}
- const dest=prompt(tr('删除分类，货物保留。输入转入的系列名称，留空转为未分类。')+'\n'+b.title+' → '+brands.filter(x=>x.id!==b.id&&x.enabled).map(x=>x.title).join(' / '));
- if(dest===null)return;if(dest.trim()&&!brands.some(x=>x.enabled&&x.title===dest.trim()&&b.id!==x.id))return alert(tr('请选择有效系列'));
+ if(!canAdmin||remove==null)return;
+ const options=[['',tr('未分类')],...brands.filter(x=>x.id!==b.id&&x.enabled).map(x=>[x.title,x.title])];
+ const dest=await pageAsk(e.target,b.title+' · '+tr('删除此分类并保留货物？')+'\n'+tr('转入系列'),options);
+ if(dest===null||!canAdmin||!brands.includes(b))return;
  manage('remove',dest,b.id)
 };
 function hasCountInput(){return countLines.some(l=>l.reason||Object.values(l.values).some(v=>v!==''))}
@@ -865,19 +876,20 @@ async function countCall(name,params){
  notice('appMessage',L('盘点记录已更新。'),'success');setBusy(false);await fetchCounts(name!=='wh_submit')
  }catch(e){if(ep===areaEpoch)problem(e)}finally{if(ep===areaEpoch)setBusy(false)}
 }
-$('countForm').onsubmit=e=>{
+$('countForm').onsubmit=async e=>{
+ countWarning('');
  e.preventDefault();const lines=[];
  for(const l of countLines){
  if(!Object.values(l.values).some(v=>v!==''))continue;
  const {b,t,u,size}=counted(l);
- if(![b,t,u].every(n=>Number.isInteger(n)&&n>=0&&n<=2147483647)||size&&(u>=size||b*size+u>2147483647))return alert(l.r.goods_name+' · '+tr('库存不足或数量无效'));
- if(diffQty(l).some(([n])=>n>0)&&!l.reason.trim())return alert(l.r.goods_name+' · '+tr('增加库存须备注'));
+ if(![b,t,u].every(n=>Number.isInteger(n)&&n>=0&&n<=2147483647)||size&&(u>=size||b*size+u>2147483647))return countWarning(l.r.goods_name+' · '+tr('库存不足或数量无效'));
+ if(diffQty(l).some(([n])=>n>0)&&!l.reason.trim())return countWarning(l.r.goods_name+' · '+tr('增加库存须备注'));
  lines.push({id:l.r.id,version:l.r.updated_at,b,t,u,reason:l.reason.trim()})
  }
- if(!lines.length||lines.length>500)return alert(tr('请填写 1 至 500 条记录'));
- if(confirm(tr('提交所有已填写批次，包括筛选外的记录？')+' ('+lines.length+')'))countCall('wh_submit',{p_area:area,p_lines:lines})
+ if(!lines.length||lines.length>500)return countWarning(tr('请填写 1 至 500 条记录'));
+ if(await pageAsk($('countSubmit'),tr('提交所有已填写批次，包括筛选外的记录？')+' ('+lines.length+')'))countCall('wh_submit',{p_area:area,p_lines:lines})
 };
-$('pendingCounts').onclick=e=>{if(!canAdmin)return;const {yes,no}=e.target.dataset;if(!yes&&!no)return;const ids=yes==='all'?countHistory.filter(c=>c.state==='pending').map(c=>c.id):[yes||no];if(confirm(tr(yes?'确认通过并更新库存？':'确认驳回？')+' ('+ids.length+')'))countCall('wh_review',{p_ids:ids,p_ok:!!yes})};
+$('pendingCounts').onclick=async e=>{if(!canAdmin)return;const {yes,no}=e.target.dataset;if(!yes&&!no)return;const ids=yes==='all'?countHistory.filter(c=>c.state==='pending').map(c=>c.id):[yes||no];if(await pageAsk(e.target,tr(yes?'确认通过并更新库存？':'确认驳回？')+' ('+ids.length+')'))countCall('wh_review',{p_ids:ids,p_ok:!!yes})};
 const actionNames={expiry_goods_insert:'新增货物',expiry_goods_delete:'删除货物',expiry_goods_update:'编辑货物',out:'出库',count:'库存盘点',return:'退货簿',brand:'分类',wh_counts_insert:'提交审核',wh_counts_update:'盘点审核',expiry_members_insert:'添加员工',expiry_members_update:'员工权限',expiry_members_delete:'删除员工',wh_access_insert:'分配区域',wh_access_update:'分配区域',wh_access_delete:'移除区域权限',wh_brands_insert:'新增分类',wh_brands_update:'编辑分类',wh_brands_delete:'删除分类',wh_areas_insert:'新增管理区域',wh_areas_update:'修改区域名称'};
 function logRows(){
  const q=$('logQuery').value.toLowerCase(),from=$('logFrom').value,to=$('logTo').value,kind=$('logType').value;
@@ -1074,9 +1086,9 @@ function stockChange(r,nums){
  return {quantity:o||b||t||0,quantity_unit:o?p.other_unit:b?'箱':t?'桶':r.quantity_unit,box_qty:b,bucket_qty:t};
 }
 let stockRow=null;
-function openStock(r){
+async function openStock(r,button){
  if(!canAdmin||mutating||r.handled||!r.quantity||daysLeft(r.expiry_date)<0)return;
- if(!rankLabel(r).startsWith('🟢')&&!confirm(tr('还有更早到期的批次，继续出库吗？')))return;
+ if(!rankLabel(r).startsWith('🟢')&&!await pageAsk(button,tr('还有更早到期的批次，继续出库吗？')))return;
  stockRow=r;
  $('stockTitle').textContent=[r.goods_name,dateLabel(r.expiry_date),locationLabel(r.storage_location)].filter(Boolean).join(' · ');
  $('stockAvailable').textContent=tr('现有库存')+'  '+quantityText(r)+(r.pack_size?' · 1 '+unitLabel('箱')+' = '+r.pack_size+' '+unitLabel(r.quantity_unit,r.pack_size):'');
@@ -1125,6 +1137,7 @@ function goodsGroupHTML(batches,tone=0){
  return '<article class="goods-group" data-tone="'+(tone%7)+'"><div class="goods-group-head"><div class="goods-group-info"><div class="goods-title">'+escapeHtml(r.goods_name)+'</div><div class="goods-group-sub"><span>'+dot(brands.find(b=>b.title===r.series))+escapeHtml(r.series||tr('未分类'))+'</span>'+categoryButton(r)+(r.goods_code?'<span>'+escapeHtml(tr('编号'))+': '+escapeHtml(r.goods_code)+'</span>':'')+'<span>'+escapeHtml(tr('存放位置'))+': '+escapeHtml(locationLabel(r.storage_location)||'—')+'</span></div></div><div class="goods-group-summary">'+escapeHtml(tr('{n} 个到期批次',{n:batches.length}))+'<strong>'+escapeHtml(tr('合计'))+': '+escapeHtml(productTotal(batches))+'</strong></div></div>'+batches.map(goodsBatchHTML).join('')+'</article>';
 }
 function renderList(){
+ cancelPendingReturn();
  disconnectPhotoObserver($('recordList'));
  const list=filteredRows();$('listTitle').textContent=selectedDate?tr('{date} 的记录',{date:dateLabel(selectedDate)}):tr($('filter').value==='all'?'已按到期日期由近到远排列':'全部记录日期');$('listCount').textContent=loading?tr('正在读取云端记录…'):readFailed?tr('云端读取失败，请刷新重试。'):tr('{n} 条货物记录',{n:$('filter').value==='handled'?productGroups(list).length:list.length});
  $('exportCsv').disabled=loading||readFailed||!list.length;
@@ -1133,6 +1146,7 @@ function renderList(){
 }
 let bookDone=false;
 function renderBook(){
+ cancelPendingReturn();
  const pending=rows.filter(r=>status(r)==='expired');
  $('bookCount').textContent=loading||readFailed?'':'('+pending.length+')';
  const el=$('bookList');
@@ -1154,6 +1168,34 @@ $('bookPending').onclick=()=>{bookDone=false;renderBook()};
 $('bookDone').onclick=()=>{bookDone=true;renderBook()};
 $('bookRefresh').onclick=()=>{if(!loading&&!mutating)loadRows()};
 $('bookList').onclick=bookClick;
+let pendingReturn=null;
+function cancelPendingReturn(){
+ const active=pendingReturn;
+ if(!active)return;
+ pendingReturn=null;
+ clearTimeout(active.timer);
+ active.cancel.remove();
+ active.button.classList.remove('returnArmed');
+ active.button.textContent=tr('处理退货');
+}
+function armReturn(button,r,uid){
+ cancelPendingReturn();
+ const cancel=document.createElement('button');
+ cancel.type='button';cancel.className='btn small';cancel.textContent=tr('取消');
+ cancel.onclick=()=>{cancelPendingReturn();button.focus()};
+ button.classList.add('returnArmed');
+ button.setAttribute('aria-live','polite');
+ button.textContent=tr('确认退货');
+ button.after(cancel);
+ pendingReturn={button,cancel,uid,id:r.id,version:r.updated_at,area,
+  timer:setTimeout(cancelPendingReturn,10000)};
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cancelPendingReturn()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelPendingReturn()});
+document.addEventListener('click',e=>{
+ const p=pendingReturn;
+ if(p&&!p.button.contains(e.target)&&!p.cancel.contains(e.target))cancelPendingReturn();
+},true);
 async function bookClick(e){
  if(loading||mutating||!authorized)return;
  const photo=e.target.closest('[data-view-photo]');
@@ -1165,11 +1207,12 @@ async function bookClick(e){
  const r=rows.find(x=>x.id===button.dataset.bookId);
  if(!r||status(r)!=='expired')return;
  const uid=session.user.id;
- const details=[here()?.title,r.goods_name,r.goods_code,locationLabel(r.storage_location),
-  tr('到期日期')+' · '+dateLabel(r.expiry_date),tr('数量')+' · '+quantityText(r)].filter(Boolean).join('\n');
- if(!window.confirm('1/2 · '+tr('确认退货批次和数量？')+'\n\n'+details))return;
- if(!window.confirm('2/2 · '+tr('确定标记为已处理并存入退货簿？')+'\n\n'+details))return;
- if(!isCurrent(uid)||!canHandle||mutating||loading||r.area_id!==area||status(r)!=='expired')return;
+ if(!isCurrent(uid)||r.area_id!==area||!button.isConnected)return;
+ const p=pendingReturn;
+ if(!p||p.button!==button||p.uid!==uid||p.id!==r.id||p.version!==r.updated_at||p.area!==area){
+  armReturn(button,r,uid);return
+ }
+ cancelPendingReturn();
  const note=tr('已确认退货');
  setBusy(true);notice('appMessage');
   try{
@@ -1184,6 +1227,8 @@ async function bookClick(e){
 }
 function render(){renderBook();renderStats();renderDateOptions();renderList()}
 function selectDate(date){selectedDate=date;render()}function tab(name){
+ dismissChoice();
+ cancelPendingReturn();
 
  if(name==='inventory'&&!here()?.counting||
     ['brands','audit'].includes(name)&&!canAdmin)return;
@@ -1664,9 +1709,9 @@ function chooseSeries(item){
  };
  dlg.showModal();sel.focus()
 }
-function startEdit(r){
+async function startEdit(r,button){
  if(!canEdit||!authorized)return;
- if(!editingId&&hasDraft()&&!confirm(tr('尚有未保存的批量记录，确定放弃并编辑已有记录吗？')))return;
+ if(!editingId&&hasDraft()&&!await pageAsk(button,tr('尚有未保存的批量记录，确定放弃并编辑已有记录吗？')))return;
  seriesEdit=seriesScope(r);editingId=r.id;editingVersion=r.updated_at;clearPhotoDrafts();$('recordDate').value=r.record_date;$('goodsRows').replaceChildren();addGoodsRow({...r,lots:[{expiry_date:r.expiry_date,...quantityParts(r),...(r.pack_size?{cartons:Math.floor(r.quantity/r.pack_size),quantities:[{qty:r.quantity%r.pack_size,unit:r.quantity_unit}]}:{}),photo_paths:r.photo_paths}]});renderFormLabels();$('cancelEdit').hidden=false;$('clearForm').hidden=true;applyRoleUI();tab('entry');batchRows()[0].querySelector('[data-field="goods_name"]').focus()
 }
 function setBusy(value){
@@ -1941,7 +1986,7 @@ $('staffList').onclick=async e=>{
   const member=staffRows[Number(del.dataset.staffDelete)];
   if(!member||member.admin)return;
 
-  if(!confirm(tr('确定删除此员工吗？')+'\n'+member.email))return;
+  if(!await pageAsk(del,tr('确定删除此员工吗？')+'\n'+member.email))return;
 
   const userId=session.user.id;
   setStaffFormBusy(true);
@@ -2022,7 +2067,9 @@ $('forgot').onclick=()=>{$('recoveryEmail').value=$('email').value;authView('res
 document.querySelector('.back-login').onclick=()=>authView('login');
 $('recoveryForm').addEventListener('submit',async e=>{e.preventDefault();authBusy(e.target,true);notice('authMessage');try{const {error}=await client.auth.resetPasswordForEmail($('recoveryEmail').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw error;notice('authMessage',L('如邮箱已登记，请检查收件箱或垃圾邮件，并打开重设链接。'),'success')}catch(error){notice('authMessage',L('暂时无法发送邮件：{detail}',{detail:errorDetail(error)}),'error')}finally{authBusy(e.target,false)}});
 $('newPasswordForm').addEventListener('submit',async e=>{e.preventDefault();if($('newPassword').value!==$('confirmPassword').value){notice('authMessage',L('两次密码不一致。'),'error');return}authBusy(e.target,true);try{const {error}=await client.auth.updateUser({password:$('newPassword').value});if(error)throw error;settingPassword=false;e.target.reset();const next=await client.auth.getSession();await checkAccess(next.data.session)}catch(error){notice('authMessage',L('无法保存密码：{detail}',{detail:errorDetail(error)}),'error')}finally{authBusy(e.target,false)}});
-async function logout(){try{const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;await checkAccess(null)}catch(error){notice('appMessage',L('退出登录失败，请重试。'),'error');alert(tr('退出登录失败：{detail}',{detail:errorDetail(error)}))}}
+async function logout(){try{const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;await checkAccess(null)}catch(error){const msg=L('退出登录失败：{detail}',{detail:errorDetail(error)});
+ if(!$('denied').hidden)$('deniedText').textContent=resolveText(msg);
+ else{notice('appMessage',msg,'error');$('appMessage').scrollIntoView({block:'nearest'})}}}
 $('logout').onclick=logout;$('deniedLogout').onclick=logout;$('retryAccess').onclick=()=>checkAccess(session);
 document.querySelectorAll('.tab').forEach(btn=>btn.onclick=()=>{tab(btn.dataset.tab)});
 document.querySelectorAll('.stat').forEach(btn=>btn.onclick=()=>{$('filter').value=btn.dataset.filter;selectedDate='';if(btn.dataset.filter==='all')$('search').value='';render()});
@@ -2039,7 +2086,7 @@ $('refresh').onclick=async()=>{
   if(await loadRows())notice('appMessage',L('已更新云端记录。'),'success');
  }catch(error){if(isCurrent(userId))notice('appMessage',L('无法读取云端资料：{detail}',{detail:errorDetail(error)}),'error')}
 };
-$('clearForm').onclick=()=>{if(!canAdd)return;if(!hasDraft()||confirm(tr('确定清空本次所有未保存的货物吗？')))resetForm()};
+$('clearForm').onclick=async()=>{if(!canAdd)return;if(!hasDraft()||await pageAsk($('clearForm'),tr('确定清空本次所有未保存的货物吗？')))resetForm()};
 $('cancelEdit').onclick=()=>{if(!canEdit)return;resetForm();tab('records')};
 $('addGoodsRow').onclick=()=>{if(!canAdd||mutating||editingId)return;const row=addGoodsRow();row?.querySelector('[data-field="goods_name"]').focus()};
 $('goodsRows').onclick=e=>{
@@ -2092,10 +2139,10 @@ $('recordList').onclick=async e=>{
  const button=e.target.closest('button[data-action]');if(!button||mutating||loading||!authorized)return;
  if(!({out:canAdmin,edit:canEdit,delete:canDelete})[button.dataset.action])return;
  const row=rows.find(r=>r.id===button.dataset.id);if(!row||row.handled||(status(row)==='expired'&&button.dataset.action!=='edit'))return;
- if(button.dataset.action==='out'){openStock(row);return}
- if(button.dataset.action==='edit'){startEdit(row);return}
+ if(button.dataset.action==='out'){await openStock(row,button);return}
+ if(button.dataset.action==='edit'){await startEdit(row,button);return}
  const deleting=button.dataset.action==='delete';
- if(deleting&&!confirm(tr('确定删除「{name}」这条记录吗？此操作无法撤销。',{name:row.goods_name})))return;
+ if(deleting&&!await pageAsk(button,tr('确定删除「{name}」这条记录吗？此操作无法撤销。',{name:row.goods_name})+'\n'+[dateLabel(row.expiry_date),locationLabel(row.storage_location),quantityText(row)].join(' · ')))return;
  const userId=session.user.id;setBusy(true);notice('appMessage');
  try{
   if(!deleting)return;const query=client.from('expiry_goods').delete();
@@ -2223,6 +2270,83 @@ async function initialize(){
  }catch(error){notice('startup',L('无法初始化云端服务：{detail}',{detail:errorDetail(error)}),'error')}
 }
 $('languageSelect').addEventListener('change',e=>applyLanguage(e.target.value));
+Object.assign(translations,{
+ '确认操作':{en:'Confirm',ms:'Sahkan'},
+ '转入系列':{en:'Move products to',ms:'Pindahkan barang ke'},
+ '删除此分类并保留货物？':{en:'Delete this brand and keep the products?',ms:'Padam jenama ini dan kekalkan barang?'}
+});
+let pageChoice=null;
+function dismissChoice(){pageChoice?.finish(null)}
+function pageAsk(anchor,message,options=null){
+ dismissChoice();
+ if(!anchor?.isConnected||!authorized||mutating||staffBusy)return Promise.resolve(null);
+ const epoch=areaEpoch,uid=session.user.id;
+ const host=anchor.closest('.goods-batch-main,.staff-row,.whLine,.warehouseTop,.form-actions')||anchor;
+ const box=document.createElement('div');
+ box.className='page-choice';box.setAttribute('role','group');box.setAttribute('aria-label',message);
+ const text=document.createElement('strong');text.textContent=message;box.append(text);
+ let select=null;
+ if(options){
+  select=document.createElement('select');select.setAttribute('aria-label',tr('转入系列'));
+  for(const [value,label] of options)select.add(new Option(label,value));
+  box.append(select);
+ }
+ function makeButton(key,style){
+  const b=document.createElement('button');b.type='button';b.className='btn small '+style;
+  b.textContent=tr(key);box.append(b);return b
+ }
+ const back=makeButton('取消',''),ok=makeButton('确认操作','page-yes');
+ host.after(box);
+ return new Promise(resolve=>{
+  const current={box,finish(value){
+   if(pageChoice!==current)return;
+   pageChoice=null;
+   const valid=box.isConnected&&anchor.isConnected&&epoch===areaEpoch&&isCurrent(uid)&&!mutating&&!staffBusy;
+   box.remove();
+   resolve(valid?value:null);
+  }};
+  pageChoice=current;
+  box.onclick=e=>e.stopPropagation();
+  back.onclick=()=>{current.finish(null);anchor.focus({preventScroll:true})};
+  ok.onclick=()=>current.finish(select?select.value:true);
+  box.scrollIntoView({block:'nearest'});
+  (select||back).focus({preventScroll:true});
+ })
+}
+for(const event of ['click','input','change','submit']){
+ document.addEventListener(event,e=>{
+  if(pageChoice&&!pageChoice.box.contains(e.target))dismissChoice()
+ },true)
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dismissChoice()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)dismissChoice()});
+function countWarning(message){
+ const el=$('countWarning');el.textContent=message;el.hidden=!message;
+ if(message)el.scrollIntoView({block:'nearest'})
+}
+$('countForm').addEventListener('input',()=>countWarning(''));
+function clearInvalid(field){
+ const message=field._inlineError;
+ if(message){message.remove();field.removeAttribute('aria-invalid');field.removeAttribute('aria-errormessage');delete field._inlineError}
+}
+let firstInvalid=null,errorSerial=0;
+document.addEventListener('invalid',e=>{
+ const field=e.target;
+ if(!field.matches('input,textarea,select'))return;
+ e.preventDefault();
+ if(firstInvalid?.isConnected&&!firstInvalid.validity.valid&&firstInvalid.form===field.form)return;
+ firstInvalid=field;setTimeout(()=>{firstInvalid=null},0);
+ clearInvalid(field);
+ const message=document.createElement('small');
+ message.className='page-error';message.id='field-error-'+(++errorSerial);
+ message.setAttribute('role','alert');message.textContent=field.validationMessage;
+ field.after(message);field._inlineError=message;
+ field.setAttribute('aria-invalid','true');field.setAttribute('aria-errormessage',message.id);
+ field.focus();field.scrollIntoView({block:'nearest'})
+},true);
+for(const event of ['input','change'])document.addEventListener(event,e=>clearInvalid(e.target),true);
+document.addEventListener('reset',e=>{for(const field of e.target.elements||[])clearInvalid(field)},true);
+
 applyLanguage(language);
 initialize();
 </script>
