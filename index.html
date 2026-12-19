@@ -240,6 +240,12 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
 .page-choice .page-yes{background:#ffcd83;color:#251e12;border-color:#ffdfae}
 .page-error{display:block;grid-column:1/-1;flex-basis:100%;color:#ffcdc5;font-size:14px;padding:6px 0;overflow-wrap:anywhere}
 [aria-invalid=true]{outline:2px solid #e2897c}
+#records .stats.with-deleted{grid-template-columns:repeat(5,minmax(0,1fr))}
+#deletedTab strong{color:#d5baff}#deletedTab.active{border-color:#ba93ef}
+.deleted-item{margin-top:14px;border-radius:14px;background:#172a40;border:1px solid #3b5064;border-left:4px solid #bca0e2;padding:16px;overflow-wrap:anywhere}
+.deleted-item dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:12px;margin:12px 0 0}
+.deleted-item dt{font-size:12px;color:#bfd0e2}.deleted-item dd{margin:3px 0 0;color:#fff;white-space:pre-wrap}
+@media(max-width:820px){#records .stats.with-deleted{grid-template-columns:repeat(2,minmax(0,1fr))}#deletedTab{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -420,8 +426,14 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
     <button class="stat orange" data-filter="soon"><span data-i18n="60 天内到期">60 天内到期</span><strong id="countSoon">0</strong></button>
     <button class="stat red" data-filter="expired"><span data-i18n="已过期（未处理）">已过期（未处理）</span><strong id="countExpired">0</strong></button>
     <button class="stat green" data-filter="handled"><span data-i18n="已处理">已处理</span><strong id="countHandled">0</strong></button>
+    <button type="button" class="stat" id="deletedTab" data-filter="deleted" aria-pressed="false" hidden><span data-i18n="已删除">已删除</span><strong id="deletedCount">—</strong></button>
    </div>
-   <div class="record-layout">
+   <section id="deletedPanel" class="card" hidden>
+    <div class="section-head"><div><h2 data-i18n="删除记录"></h2><p id="deletedSummary" class="sub" role="status"></p></div><button type="button" class="btn small" id="deletedRefresh" data-i18n="刷新"></button></div>
+    <div class="whFlex"><input type="search" id="deletedQuery" data-i18n-placeholder="员工、货物或编号" data-i18n-aria-label="员工、货物或编号"><label><span data-i18n="删除时间"></span><input type="date" id="deletedDay"></label></div>
+    <div id="deletedList"></div><button class="btn small" type="button" id="deletedMore" data-i18n="显示更多" hidden></button>
+   </section>
+   <div class="record-layout" id="livePanel">
     <div class="card">
      <div class="section-head"><div><h2 id="listTitle" data-i18n="全部记录日期">全部记录日期</h2><p id="listCount" class="record-count" data-i18n="正在读取记录…">正在读取记录…</p></div><div class="actions"><button id="refresh" class="btn small" data-i18n="刷新">刷新</button><button id="exportCsv" hidden class="btn small" data-i18n="导出 Excel">导出 Excel</button></div></div>
      <div class="brandFilter"><label for="brandFilter" data-i18n="系列">系列</label><select id="brandFilter"><option value="all" data-i18n="全部系列">全部系列</option><option value="Knorr">Knorr</option><option value="Lady's Choice">Lady's Choice</option><option value="Carte D’Or">Carte D’Or</option><option value="" data-i18n="未分类">未分类</option></select></div><div class="filters">
@@ -559,6 +571,7 @@ function receivingDraft(){
  return ['receivingGoodsName','receivingQuantity','receivingExpiry','receivingLocation'].some(k=>$(k).value);
 }
 function clearReceiving(){
+ clearDeleted();
  dismissChoice();countWarning("");
  stockRequest++;suggestionRequest++;
  $('stockReceivingForm').reset();
@@ -944,6 +957,9 @@ function refreshSeriesHint(){
 function renderFormLabels(){refreshSeriesHint();$('formTitle').textContent=tr(editingId?'编辑货物记录':'批量记录到期货物');$('entryDescription').textContent=tr(editingId?'编辑此批次，也可以添加新的到期日期。':'选择记录日期，每种货物可添加多个到期批次，最后一次保存。')}
 function canWriteForm(){return authorized&&(editingId?canEdit:canAdd)}
 function applyRoleUI(){
+ $('deletedTab').hidden=!canAdmin||!authorized||!area;
+ $('deletedTab').parentElement.classList.toggle('with-deleted',!$('deletedTab').hidden);
+ paintDeleted();
  const entryAllowed=canAdd||(canEdit&&!!editingId);
  document.querySelector('[data-tab="entry"]').hidden=!entryAllowed;
  document.querySelector('[data-tab="staff"]').hidden=!canAdmin;
@@ -1032,7 +1048,7 @@ function brandMatches(r){return $('brandFilter').value==='all'||(r.series||'')==
 $('brandFilter').onchange=()=>{selectedDate='';render()};
 function renderStats(){const rows=brandRows();
  $('countAll').textContent=readFailed?'—':rows.filter(r=>!r.handled).length;$('countExpired').textContent=readFailed?'—':rows.filter(r=>statusMatches(r,'expired')).length;$('countSoon').textContent=readFailed?'—':rows.filter(r=>statusMatches(r,'soon')).length;$('countHandled').textContent=readFailed?'—':productGroups(rows.filter(r=>r.handled)).length;
- document.querySelectorAll('.stat').forEach(el=>el.classList.toggle('active',el.dataset.filter===$('filter').value))
+ document.querySelectorAll('.stat').forEach(el=>el.classList.toggle('active',el.dataset.filter===($('deletedPanel').hidden?$('filter').value:'deleted')))
 }
 function quantityParts(r){
  const unit=String(r.quantity_unit||'').trim(),q=Number(r.quantity)||0,isNew=r.box_qty!=null||r.bucket_qty!=null;
@@ -1121,7 +1137,7 @@ $('stockForm').onsubmit=async e=>{
  finally{if(isCurrent(uid))setBusy(false)}
 };
 function batchActionHTML(r){
- if(r.handled)return '';
+ if(r.handled)return canAdmin&&canDelete?'<div class="actions"><button type="button" class="btn small danger" data-remove-handled="'+he(r.id)+'">'+T('删除')+'</button></div>':'';
  if(status(r)==='expired')return '<div class="actions">'+(canEdit&&$('book').hidden?'<button class="btn small" data-action="edit" data-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr('编辑'))+'</button>':'')+'<button class="btn small returnBtn" data-book-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr(canHandle?'处理退货':'退货簿'))+'</button></div>';
  const id=escapeHtml(r.id),buttons=[];
  if(canAdmin&&!r.handled&&r.quantity>0)buttons.push('<button type="button" class="btn small stockOut" data-action="out" data-id="'+id+'">'+escapeHtml(tr('出库'))+'</button>');
@@ -1197,6 +1213,7 @@ document.addEventListener('click',e=>{
  if(p&&!p.button.contains(e.target)&&!p.cancel.contains(e.target))cancelPendingReturn();
 },true);
 async function bookClick(e){
+ const handledBtn=e.target.closest('[data-remove-handled]');if(handledBtn)return removeHandled(handledBtn);
  if(loading||mutating||!authorized)return;
  const photo=e.target.closest('[data-view-photo]');
  if(photo){openPhoto({path:photo.dataset.viewPhoto});return}
@@ -1227,6 +1244,7 @@ async function bookClick(e){
 }
 function render(){renderBook();renderStats();renderDateOptions();renderList()}
 function selectDate(date){selectedDate=date;render()}function tab(name){
+ if(name!=='records'&&!$('deletedPanel').hidden)deletedView(false);
  dismissChoice();
  cancelPendingReturn();
 
@@ -1772,7 +1790,7 @@ async function loadRows(){
    if(error)throw error;
    result.push(...data);if(data.length<500)break;offset+=500;
   }
-  if(id!==requestId||!isCurrent(userId))return false;rows=result;return true
+  if(id!==requestId||!isCurrent(userId))return false;rows=result;readDeleted();return true
  }catch(error){if(id!==requestId||!isCurrent(userId))return false;readFailed=true;rows=[];notice('appMessage',L('无法读取云端资料：{detail}',{detail:errorDetail(error)}),'error');return false}
  finally{if(id===requestId&&isCurrent(userId)){loading=false;$('refresh').disabled=mutating;render()}}
 }
@@ -2072,7 +2090,7 @@ async function logout(){try{const {error}=await client.auth.signOut({scope:'loca
  else{notice('appMessage',msg,'error');$('appMessage').scrollIntoView({block:'nearest'})}}}
 $('logout').onclick=logout;$('deniedLogout').onclick=logout;$('retryAccess').onclick=()=>checkAccess(session);
 document.querySelectorAll('.tab').forEach(btn=>btn.onclick=()=>{tab(btn.dataset.tab)});
-document.querySelectorAll('.stat').forEach(btn=>btn.onclick=()=>{$('filter').value=btn.dataset.filter;selectedDate='';if(btn.dataset.filter==='all')$('search').value='';render()});
+document.querySelectorAll('.stat:not(#deletedTab)').forEach(btn=>btn.onclick=()=>{deletedView(false);$('filter').value=btn.dataset.filter;selectedDate='';if(btn.dataset.filter==='all')$('search').value='';render()});
 $('search').oninput=renderList;$('filter').onchange=()=>{selectedDate='';render()};
 $('recordDateFilter').onchange=e=>selectDate(e.target.value);
 $('refresh').onclick=async()=>{
@@ -2133,6 +2151,7 @@ $('goodsForm').addEventListener('submit',async e=>{
  }catch(error){await cleanupPhotos(attemptedPhotos,userId);if(isCurrent(userId))notice('appMessage',L('保存失败：{detail}',{detail:errorDetail(error)}),'error')}finally{if(isCurrent(userId))setBusy(false)}
 });
 $('recordList').onclick=async e=>{
+ const handledBtn=e.target.closest('[data-remove-handled]');if(handledBtn)return removeHandled(handledBtn);
  const classify=e.target.closest('[data-classify]');
  if(classify){chooseSeries(rows.find(r=>r.id===classify.dataset.classify));return}
  if(e.target.closest('[data-book-id]')){bookClick(e);return} const preview=e.target.closest('button[data-view-photo]');if(preview){if(authorized)openPhoto({path:preview.dataset.viewPhoto});return}
@@ -2346,6 +2365,101 @@ document.addEventListener('invalid',e=>{
 },true);
 for(const event of ['input','change'])document.addEventListener(event,e=>clearInvalid(e.target),true);
 document.addEventListener('reset',e=>{for(const field of e.target.elements||[])clearInvalid(field)},true);
+
+Object.assign(translations,{
+ '已删除':{en:'Deleted',ms:'Dipadam'},
+ '删除记录':{en:'Deletion history',ms:'Sejarah pemadaman'},
+ '删除人':{en:'Deleted by',ms:'Dipadam oleh'},
+ '删除时间':{en:'Deleted at',ms:'Masa pemadaman'},
+ '删除前数量':{en:'Quantity before deletion',ms:'Kuantiti sebelum dipadam'},
+ '无符合条件的删除记录。':{en:'No matching deletions.',ms:'Tiada rekod pemadaman yang sepadan.'},
+ '删除后将从记录和退货簿移除。保留删除记录，无法撤销。':{en:'Remove from records and the returns book? The deletion log remains. This cannot be undone.',ms:'Padam daripada rekod dan buku pemulangan? Log disimpan. Tindakan ini tidak boleh dibatalkan.'},
+ '请先在 Supabase 执行 handled-delete.sql。':{en:'Run handled-delete.sql in Supabase first.',ms:'Jalankan handled-delete.sql dalam Supabase dahulu.'}
+});
+let deletedSeq=0,deletedRows=[],deletedState='',deletedLimit=50;
+function deletedView(on){
+ const active=!!(on&&canAdmin&&authorized&&area);
+ $('deletedPanel').hidden=!active;
+ $('livePanel').hidden=active;
+ $('deletedTab').setAttribute('aria-pressed',String(active));
+ renderStats();
+ if(active)readDeleted(true)
+}
+function clearDeleted(){
+ deletedSeq++;deletedRows=[];deletedState='';
+ $('deletedList').replaceChildren();$('deletedQuery').value='';$('deletedDay').value='';
+ $('deletedCount').textContent='—';$('deletedPanel').hidden=true;$('livePanel').hidden=false;
+ $('deletedTab').setAttribute('aria-pressed','false')
+}
+function deletedSelect(id,full){
+ return client.from('wh_log').select(full?'id,at,actor,subject,previous':'id',full?{}:{count:'exact',head:true})
+  .eq('area_id',id).eq('action','expiry_goods_delete')
+}
+async function readDeleted(full=!$('deletedPanel').hidden){
+ if(!canAdmin||!authorized||!area)return;
+ const seq=++deletedSeq,id=area,epoch=areaEpoch;
+ const valid=()=>seq===deletedSeq&&area===id&&epoch===areaEpoch&&canAdmin&&authorized;
+ if(full){deletedState='正在载入…';deletedRows=[];deletedLimit=50;paintDeleted()}
+ try{
+  if(!full){
+   const {count,error}=await deletedSelect(id,false);
+   if(error)throw error;
+   if(valid())$('deletedCount').textContent=String(count??0);
+   return
+  }
+  const data=await allPages(()=>deletedSelect(id,true).order('at',{ascending:false}).order('id',{ascending:false}));
+  if(!valid())return;
+  deletedRows=data;deletedState='';$('deletedCount').textContent=String(data.length);paintDeleted()
+ }catch(e){
+  if(!valid())return;
+  $('deletedCount').textContent='—';
+  if(full){deletedState='读取失败';deletedRows=[];paintDeleted()}
+ }
+}
+function paintDeleted(){
+ if($('deletedPanel').hidden||!canAdmin||!authorized)return;
+ const q=$('deletedQuery').value.trim().toLowerCase(),day=$('deletedDay').value;
+ const matches=deletedRows.filter(x=>{
+  const r=x.previous||{};
+  return (!day||new Date(Date.parse(x.at)+28800000).toISOString().slice(0,10)===day)&&
+   [x.actor,x.subject,r.goods_code,r.goods_name,r.series,r.storage_location,locationLabel(r.storage_location),r.note,r.return_note].join(' ').toLowerCase().includes(q)
+ });
+ $('deletedMore').hidden=matches.length<=deletedLimit;
+ $('deletedSummary').textContent=[here()?.title,deletedState?tr(deletedState):tr('{n} 条货物记录',{n:matches.length})].join(' · ');
+ $('deletedList').innerHTML=matches.slice(0,deletedLimit).map(x=>{
+  const r=x.previous||{};
+  const info=[['删除时间',timeMY(x.at)],['删除人',x.actor||'—'],['到期日期',r.expiry_date],['存放位置',locationLabel(r.storage_location)],['删除前数量',r.quantity==null?'—':quantityText(r)],['记录日期',r.record_date],['处理时间',r.returned_at&&timeMY(r.returned_at)],['退货记录',r.return_note],['备注',r.note]];
+  return '<article class="deleted-item"><h3>'+he([r.series,r.goods_name||x.subject,r.goods_code].filter(Boolean).join(' · '))+'</h3><dl>'+
+    info.filter(([,v])=>v).map(([k,v])=>'<div><dt>'+T(k)+'</dt><dd>'+he(v)+'</dd></div>').join('')+'</dl></article>'
+ }).join('')||(deletedState?'':'<p class="sub">'+T('无符合条件的删除记录。')+'</p>')
+}
+$('deletedTab').onclick=()=>deletedView(true);
+$('deletedRefresh').onclick=()=>readDeleted(true);
+$('deletedMore').onclick=()=>{deletedLimit+=50;paintDeleted()};
+$('deletedDay').oninput=$('deletedQuery').oninput=()=>{deletedLimit=50;paintDeleted()};
+async function removeHandled(button){
+ if(!button||!canAdmin||!canDelete||!authorized||mutating||loading||readFailed)return;
+ const r=rows.find(x=>x.id===button.dataset.removeHandled&&x.handled&&x.area_id===area);
+ if(!r)return;
+ const id=area,epoch=areaEpoch,uid=session.user.id;
+ const valid=()=>isCurrent(uid)&&canAdmin&&canDelete&&epoch===areaEpoch&&area===id;
+ const info=[here()?.title,r.goods_name,r.goods_code,locationLabel(r.storage_location),r.expiry_date,quantityText(r)].filter(Boolean).join(' · ');
+ if(!await pageAsk(button,info+'\n'+tr('删除后将从记录和退货簿移除。保留删除记录，无法撤销。')))return;
+ if(!valid()||mutating||loading||!rows.includes(r))return;
+ setBusy(true);notice('appMessage');
+ try{
+  const {data,error}=await client.from('expiry_goods').delete().eq('area_id',id).eq('id',r.id)
+   .eq('handled',true).eq('updated_at',r.updated_at).select('id').maybeSingle();
+  if(!valid())return;
+  if(error)throw error;
+  if(!data){await loadRows();throw localizedError('记录已被其他员工修改，请刷新后再试。')}
+  const shared=new Set(rows.filter(x=>x.id!==r.id).flatMap(x=>validPhotoPaths(x.photo_paths)));
+  await cleanupPhotos(validPhotoPaths(r.photo_paths).filter(p=>!shared.has(p)),uid);
+  if(valid()&&await loadRows()&&valid())notice('appMessage',L('记录已删除。'),'success')
+ }catch(err){
+  if(valid())notice('appMessage',err.message==='Return archived'?L('请先在 Supabase 执行 handled-delete.sql。'):L('操作失败：{detail}',{detail:errorDetail(err)}),'error')
+ }finally{if(valid()){setBusy(false);$('bookRefresh').disabled=false}}
+}
 
 applyLanguage(language);
 initialize();
