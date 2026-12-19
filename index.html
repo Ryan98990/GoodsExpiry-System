@@ -330,13 +330,13 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
   <select id="stockManagementView">
  <option value="overview" data-i18n="📦 库存总览（Stock Overview）">📦 库存总览（Stock Overview）</option>
  <option value="receiving" data-i18n="📥 入库记录（Stock Receiving）">📥 入库记录（Stock Receiving）</option>
- <option id="dispatchOption" value="dispatch" hidden data-i18n="📤 每周出库历史">📤 每周出库历史</option>
  <option value="weekly" data-i18n="📋 每周库存盘点（Weekly Stocktaking）">📋 每周库存盘点（Weekly Stocktaking）</option>
+ <option id="dispatchOption" value="dispatch" hidden data-i18n="📤 每周出库历史（Weekly Stock Out History）">📤 每周出库历史（Weekly Stock Out History）</option>
 </select>
  </div>
 
 <section id="dispatchPanel" hidden>
-<div class="staff-head" style="margin-top:24px"><h3 data-i18n="📤 每周出库历史"></h3><button class="btn small" id="dispatchRefresh" data-i18n="刷新"></button></div>
+<div class="staff-head" style="margin-top:24px"><h3 data-i18n="📤 每周出库历史（Weekly Stock Out History）"></h3><button class="btn small" id="dispatchRefresh" data-i18n="刷新"></button></div>
 <div class="whFlex"><button class="btn" id="dispatchPrev" data-i18n="上一周"></button><button class="btn primary" id="dispatchNow" data-i18n="本周"></button><button class="btn" id="dispatchNext" data-i18n="下一周"></button></div>
 <div class="whFlex"><label><span data-i18n="开始日期"></span><input type="date" id="dispatchFrom" min="1000-01-01" max="9999-12-30"></label>
 <label><span data-i18n="结束日期"></span><input type="date" id="dispatchTo" min="1000-01-01" max="9999-12-30"></label>
@@ -2555,7 +2555,7 @@ $('deletedList').onclick=e=>{
  if(button)purgeDeleted(button,false)
 };
 
-Object.assign(translations,{"📤 每周出库历史": {"en": "📤 Weekly stock out", "ms": "📤 Sejarah stok keluar mingguan"}, "选择一周内任意日期": {"en": "Pick any date in the week", "ms": "Pilih tarikh dalam minggu"}, "上一周": {"en": "Previous week", "ms": "Minggu lepas"}, "本周": {"en": "This week", "ms": "Minggu ini"}, "下一周": {"en": "Next week", "ms": "Minggu hadapan"}, "出库合计": {"en": "Total out", "ms": "Jumlah keluar"}, "盘点减少": {"en": "Stocktake decrease", "ms": "Pengurangan kiraan"}, "其他出库": {"en": "Other stock out", "ms": "Stok keluar lain"}, "共 {n} 种货物": {"en": "{n} products", "ms": "{n} produk"}, "请选择有效日期范围。": {"en": "Choose a valid date range.", "ms": "Pilih julat tarikh yang sah."}, "读取失败，请刷新重试。": {"en": "Unable to load. Refresh to retry.", "ms": "Gagal memuatkan. Sila muat semula."}, "周一至周六 · 马来西亚时间。已通过的盘点减量按提交日计算，另加直接出库及同单位下调。点货名查看明细。": {"en": "Monday–Saturday, Malaysia time. Approved decreases use the stocktake submission date. Totals also include direct issues and same-unit reductions. Tap a product for details.", "ms": "Isnin–Sabtu, waktu Malaysia. Pengurangan yang diluluskan mengikut tarikh penyerahan kiraan. Jumlah termasuk stok keluar dan pelarasan turun dalam unit sama. Tekan produk untuk butiran."}});
+Object.assign(translations,{"📤 每周出库历史（Weekly Stock Out History）": {"en": "📤 Weekly Stock Out History", "ms": "📤 Sejarah stok keluar mingguan"}, "选择一周内任意日期": {"en": "Pick any date in the week", "ms": "Pilih tarikh dalam minggu"}, "上一周": {"en": "Previous week", "ms": "Minggu lepas"}, "本周": {"en": "This week", "ms": "Minggu ini"}, "下一周": {"en": "Next week", "ms": "Minggu hadapan"}, "出库合计": {"en": "Total out", "ms": "Jumlah keluar"}, "盘点减少": {"en": "Stocktake decrease", "ms": "Pengurangan kiraan"}, "其他出库": {"en": "Other stock out", "ms": "Stok keluar lain"}, "共 {n} 种货物": {"en": "{n} products", "ms": "{n} produk"}, "请选择有效日期范围。": {"en": "Choose a valid date range.", "ms": "Pilih julat tarikh yang sah."}, "读取失败，请刷新重试。": {"en": "Unable to load. Refresh to retry.", "ms": "Gagal memuatkan. Sila muat semula."}, "周一至周六 · 马来西亚时间。已通过的盘点减量按提交日计算，另加直接出库及同单位下调。点货名查看明细。": {"en": "Monday–Saturday, Malaysia time. Approved decreases use the stocktake submission date. Totals also include direct issues and same-unit reductions. Tap a product for details.", "ms": "Isnin–Sabtu, waktu Malaysia. Pengurangan yang diluluskan mengikut tarikh penyerahan kiraan. Jumlah termasuk stok keluar dan pelarasan turun dalam unit sama. Tekan produk untuk butiran."}});
 let dispatchSeq=0,dispatchData=null;
 function dispatchDate(day,delta){
  const d=new Date(day+'T00:00:00Z');
@@ -2663,7 +2663,8 @@ async function dispatchLoad(){
  heading.textContent=tr('正在载入…');
  try{
   const from=start+'T00:00:00+08:00',until=dispatchDate(end,1)+'T00:00:00+08:00';
-  const [log,counts]=await Promise.all([
+  const [exclusions,log,approved]=await Promise.all([
+   allPages(()=>client.from('wh_dispatch_exclusions').select('count_id').order('count_id')),
    allPages(()=>client.from('wh_log').select('id,at,action,actor,previous,current_data').eq('area_id',warehouse)
    .in('action',['out','count','expiry_goods_update']).gte('at',from).lt('at',until)
    .order('at',{ascending:false}).order('id',{ascending:false})),
@@ -2671,6 +2672,8 @@ async function dispatchLoad(){
     .eq('area_id',warehouse).eq('state','approved').gte('created',from).lt('created',until).order('created').order('id'))
   ]);
   if(!valid())return;
+  const hiddenIds=new Set(exclusions.map(x=>x.count_id));
+  const counts=approved.filter(c=>!hiddenIds.has(c.id));
   const late=[...new Set(counts.filter(c=>Date.parse(c.reviewed_at)>=Date.parse(until)).map(c=>c.reviewed_at))];
   for(let i=0;i<late.length;i+=20){
    const batch=late.slice(i,i+20);
