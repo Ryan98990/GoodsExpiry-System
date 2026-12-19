@@ -251,7 +251,15 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
 #deletedPanel .page-yes{background:#a82c40;border-color:#ff98a6;color:#fff}
 #purgeHint{color:#f9cf91}
 </style>
-</head>
+<style>
+#dispatchPanel .whFlex label{min-width:0}
+#dispatchPanel summary{font-size:16px;color:#bdcfe4}
+#dispatchPanel summary strong{color:#f1f7ff;font-size:18px}
+.dispatch-totals{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:14px;margin-top:12px}
+.dispatch-total{background:#16423f;color:#acf5dd;padding:7px 12px;border-radius:8px;font-size:16px}
+.dispatch-detail{border-top:1px solid #395168;padding:12px 0 0;margin-top:12px}
+.dispatch-detail small{margin-top:4px}
+</style></head>
 <body>
 <header><div class="content">
  <div><div class="brand">HUA BAN MARKETING (BTU) SDN BHD</div>
@@ -322,10 +330,20 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
   <select id="stockManagementView">
  <option value="overview" data-i18n="📦 库存总览（Stock Overview）">📦 库存总览（Stock Overview）</option>
  <option value="receiving" data-i18n="📥 入库记录（Stock Receiving）">📥 入库记录（Stock Receiving）</option>
+ <option id="dispatchOption" value="dispatch" hidden data-i18n="📤 每周出库历史">📤 每周出库历史</option>
  <option value="weekly" data-i18n="📋 每周库存盘点（Weekly Stocktaking）">📋 每周库存盘点（Weekly Stocktaking）</option>
 </select>
  </div>
 
+<section id="dispatchPanel" hidden>
+<div class="staff-head" style="margin-top:24px"><h3 data-i18n="📤 每周出库历史"></h3><button class="btn small" id="dispatchRefresh" data-i18n="刷新"></button></div>
+<div class="whFlex"><button class="btn" id="dispatchPrev" data-i18n="上一周"></button><button class="btn primary" id="dispatchNow" data-i18n="本周"></button><button class="btn" id="dispatchNext" data-i18n="下一周"></button></div>
+<div class="whFlex"><label><span data-i18n="开始日期"></span><input type="date" id="dispatchFrom" min="1000-01-01" max="9999-12-30"></label>
+<label><span data-i18n="结束日期"></span><input type="date" id="dispatchTo" min="1000-01-01" max="9999-12-30"></label>
+<label><span data-i18n="搜索货物"></span><input type="search" id="dispatchSearch"></label></div>
+<p class="sub" data-i18n="周一至周六 · 马来西亚时间。已通过的盘点减量按提交日计算，另加直接出库及同单位下调。点货名查看明细。"></p>
+<h3 id="dispatchHeading" role="status" style="margin-top:18px"></h3><div id="dispatchList"></div>
+</section>
 <div id="stockOverview">
 
  <h3 data-i18n="库存总览（Stock Overview）">库存总览（Stock Overview）</h3>
@@ -579,6 +597,7 @@ function receivingDraft(){
  return ['receivingGoodsName','receivingQuantity','receivingExpiry','receivingLocation'].some(k=>$(k).value);
 }
 function clearReceiving(){
+ dispatchClear();$('dispatchSearch').value='';$('dispatchPanel').hidden=true;
  clearDeleted();
  dismissChoice();countWarning("");
  stockRequest++;suggestionRequest++;
@@ -616,6 +635,10 @@ function stockLabels(){
 $('stockManagementView').onchange=e=>{
  let view=e.target.value;
  if((view==='weekly'&&!here()?.counting)||(view==='receiving'&&!canAdd))view=e.target.value='overview';
+ if(view==='dispatch'&&!canAdmin)view=e.target.value='overview';
+ $('dispatchPanel').hidden=view!=='dispatch';
+ if(view==='dispatch'){if(!$('dispatchFrom').value)dispatchWeek(0);else dispatchLoad()}
+ else dispatchClear();
  $('stockOverview').hidden=view!=='overview';
  $('stockReceiving').hidden=view!=='receiving';
  $('inventory').hidden=view!=='weekly';
@@ -965,6 +988,8 @@ function refreshSeriesHint(){
 function renderFormLabels(){refreshSeriesHint();$('formTitle').textContent=tr(editingId?'编辑货物记录':'批量记录到期货物');$('entryDescription').textContent=tr(editingId?'编辑此批次，也可以添加新的到期日期。':'选择记录日期，每种货物可添加多个到期批次，最后一次保存。')}
 function canWriteForm(){return authorized&&(editingId?canEdit:canAdd)}
 function applyRoleUI(){
+ $('dispatchOption').hidden=$('dispatchOption').disabled=!canAdmin;
+ if(!canAdmin){dispatchClear();$('dispatchPanel').hidden=true}
  $('deletedTab').hidden=!canAdmin||!authorized||!area;
  $('deletedTab').parentElement.classList.toggle('with-deleted',!$('deletedTab').hidden);
  paintDeleted();
@@ -984,7 +1009,7 @@ function applyLanguage(next){
  try{localStorage.setItem('goods-expiry-language',language)}catch(_){}
  document.documentElement.lang=language==='zh'?'zh-Hans':language==='ms'?'ms':'en';
  $('languageSelect').value=language;document.title=tr('货物到期记录管理系统 | 华邦市场');
- translatedNodes();stockLabels();if(area&&!$('stockManagement').hidden&&!$('stockOverview').hidden)loadStockOverview();applyRoleUI();renderAuthLabels();setPasswordVisibility($('password').type==='text');renderFormLabels();render();renderStaffList();updateBatchUI();for(const lot of photoDrafts.keys())renderPhotoForm(lot);
+ translatedNodes();stockLabels();dispatchPaint();if(area&&!$('stockManagement').hidden&&!$('stockOverview').hidden)loadStockOverview();applyRoleUI();renderAuthLabels();setPasswordVisibility($('password').type==='text');renderFormLabels();render();renderStaffList();updateBatchUI();for(const lot of photoDrafts.keys())renderPhotoForm(lot);
  for(const [id,{message,type}] of noticeMessages)paintNotice(id,message,type);
  $('deniedText').textContent=resolveText(deniedMessage);
  if(authorized){areaMenu();if(!$('brands').hidden)paintBrands();if(!$('inventory').hidden){showCounts();paintHistory()}if(!$('audit').hidden)paintLog()}
@@ -2529,6 +2554,145 @@ $('deletedList').onclick=e=>{
  const button=e.target.closest('[data-purge-id]');
  if(button)purgeDeleted(button,false)
 };
+
+Object.assign(translations,{"📤 每周出库历史": {"en": "📤 Weekly stock out", "ms": "📤 Sejarah stok keluar mingguan"}, "选择一周内任意日期": {"en": "Pick any date in the week", "ms": "Pilih tarikh dalam minggu"}, "上一周": {"en": "Previous week", "ms": "Minggu lepas"}, "本周": {"en": "This week", "ms": "Minggu ini"}, "下一周": {"en": "Next week", "ms": "Minggu hadapan"}, "出库合计": {"en": "Total out", "ms": "Jumlah keluar"}, "盘点减少": {"en": "Stocktake decrease", "ms": "Pengurangan kiraan"}, "其他出库": {"en": "Other stock out", "ms": "Stok keluar lain"}, "共 {n} 种货物": {"en": "{n} products", "ms": "{n} produk"}, "请选择有效日期范围。": {"en": "Choose a valid date range.", "ms": "Pilih julat tarikh yang sah."}, "读取失败，请刷新重试。": {"en": "Unable to load. Refresh to retry.", "ms": "Gagal memuatkan. Sila muat semula."}, "周一至周六 · 马来西亚时间。已通过的盘点减量按提交日计算，另加直接出库及同单位下调。点货名查看明细。": {"en": "Monday–Saturday, Malaysia time. Approved decreases use the stocktake submission date. Totals also include direct issues and same-unit reductions. Tap a product for details.", "ms": "Isnin–Sabtu, waktu Malaysia. Pengurangan yang diluluskan mengikut tarikh penyerahan kiraan. Jumlah termasuk stok keluar dan pelarasan turun dalam unit sama. Tekan produk untuk butiran."}});
+let dispatchSeq=0,dispatchData=null;
+function dispatchDate(day,delta){
+ const d=new Date(day+'T00:00:00Z');
+ d.setUTCDate(d.getUTCDate()+delta);
+ return d.toISOString().slice(0,10);
+}
+function dispatchRange(day,shift=0){
+ const offset=(new Date(day+'T00:00:00Z').getUTCDay()+6)%7;
+ const start=dispatchDate(day,7*shift-offset);
+ return [start,dispatchDate(start,5)];
+}
+function dispatchUnits(r){
+ const m=new Map();
+ function add(u,n){if(n>0)m.set(u,Number(n))}
+ if(Number(r.pack_size)>0)add(r.quantity_unit,r.quantity);
+ else{
+  const p=quantityParts(r);
+  add('箱',p.box_qty);add('桶',p.bucket_qty);add(p.other_unit,p.other_qty);
+ }
+ return m;
+}
+function dispatchChanges(old,next){
+ if(!old||!next||Number(old.pack_size||0)!==Number(next.pack_size||0))return [];
+ const before=dispatchUnits(old),after=dispatchUnits(next);
+ for(const [u,n] of after)if(n>(before.get(u)||0))return [];
+ const result=[];
+ for(const [unit,n] of before){
+  const qty=n-(after.get(unit)||0);
+  if(Number.isSafeInteger(qty)&&qty>0)result.push({unit,qty,size:Number(old.pack_size)||0});
+ }
+ return result;
+}
+function weeklyCounting(c){
+ const a=c.before_qty,b=c.actual;
+ if(!a||!b||c.state!=='approved')return [];
+ const diff=(k)=>Number(a[k]||0)-Number(b[k]||0);
+ const size=Number(a.size)||0;
+ const items=size?[{qty:diff('b')*size+diff('u'),size,unit:a.unit}]:
+ [{qty:diff('b'),size,unit:'箱'},{qty:diff('t'),size,unit:'桶'},{qty:diff('u'),size,unit:a.unit}];
+ return items.filter(x=>x.qty>0&&Number.isSafeInteger(x.qty));
+}
+function weeklyEvents(log,counts){
+ const index=new Map(),events=[];
+ const key=(id,version)=>id+'|'+Date.parse(version);
+ for(const e of log){
+  if(e.action==='count'&&e.previous)index.set(key(e.previous.id,e.previous.updated_at),e.previous);
+  else if(e.action==='out'||e.action==='expiry_goods_update')events.push(e);
+ }
+ for(const c of counts){
+  const parts=weeklyCounting(c);if(!parts.length)continue;
+  const fields=c.product.split(' · ');
+  const location=fields.length>=3?fields.pop():'',code=fields.length>=2?fields.pop():'';
+  const old=index.get(key(c.goods,c.version))||{goods_name:fields.join(' · '),goods_code:code,storage_location:location,expiry_date:c.expiry};
+  events.push({action:'count',at:c.created,actor:c.person,previous:old,parts,before:c.before_qty,actual:c.actual});
+ }
+ return events.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+}
+function dispatchSummary(events){
+ const groups=new Map();
+ const norm=s=>String(s??'').trim().replace(/\s+/g,' ').toLowerCase();
+ for(const e of events){
+  if(!['out','count','expiry_goods_update'].includes(e.action))continue;
+  const r=e.previous,a=e.current_data;
+  if(!r?.goods_name||r.handled||(!e.parts&&(!a||a.handled||a.returned_at)))continue;
+  if(!e.parts&&['goods_name','series','goods_code','area_id'].some(k=>norm(r[k])!==norm(a[k])))continue;
+  const parts=e.parts||dispatchChanges(r,a);if(!parts.length)continue;
+  const key=JSON.stringify([r.series,r.goods_name,r.goods_code].map(norm));
+  if(!groups.has(key))groups.set(key,{name:r.goods_name,code:r.goods_code,series:r.series,total:new Map(),out:new Map(),count:new Map(),events:[]});
+  const group=groups.get(key),kind=e.action==='count'?'count':'out';
+  for(const part of parts){
+   const id=JSON.stringify([part.unit,part.size]);for(const map of [group[kind],group.total]){
+   map.set(id,{...part,qty:part.qty+(map.get(id)?.qty||0)});}
+  }
+  group.events.push({kind,parts,at:e.at,place:r.storage_location,expiry:r.expiry_date,actor:e.actor,before:e.before,actual:e.actual});
+ }
+ return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+function dispatchText(items){
+ return [...items].map(({qty,unit,size})=>size?packLabel(qty,size,unit):qty+' '+unitLabel(unit,qty)).join(' + ');
+}
+function dispatchPaint(){
+ if(!dispatchData||!canAdmin||dispatchData.warehouse!==area)return;
+ const {start,end,groups}=dispatchData,q=$('dispatchSearch').value.trim().toLowerCase();
+ const shown=groups.filter(g=>[g.series,g.name,g.code].join(' ').toLowerCase().includes(q));
+ $('dispatchHeading').textContent=[here()?.title,dateLabel(start)+' – '+dateLabel(end),tr('共 {n} 种货物',{n:shown.length})].join(' · ');
+ $('dispatchList').innerHTML=shown.map(g=>{
+  const totals=[['total','出库合计'],['count','盘点减少'],['out','其他出库']].filter(([k])=>g[k].size).map(([k,label])=>'<span class="dispatch-'+k+'">'+T(label)+' <b>'+he(dispatchText(g[k].values()))+'</b></span>').join('');
+  const lines=g.events.map(x=>'<div class="dispatch-detail"><span>'+he(timeMY(x.at))+' · '+T(x.kind==='out'?'其他出库':'盘点减少')+' <b>'+he(dispatchText(x.parts))+'</b></span><small>'+he([x.before?qLabel(x.before)+' → '+qLabel(x.actual):'',locationLabel(x.place),x.expiry?tr('到期日期')+' '+x.expiry:'',x.actor].filter(Boolean).join(' · '))+'</small></div>').join('');
+  return '<div class="whLine"><details><summary><strong>'+he(g.name)+'</strong> '+he([g.series,g.code].filter(Boolean).join(' · '))+'<div class="dispatch-totals">'+totals+'</div></summary>'+lines+'</details></div>';
+ }).join('')||'<p class="empty">'+T('没有符合条件的记录')+'</p>';
+}
+function dispatchClear(){
+ dispatchSeq++;dispatchData=null;
+ $('dispatchHeading').textContent='';$('dispatchList').replaceChildren();
+}
+async function dispatchLoad(){
+ dispatchClear();
+ if(!canAdmin||!authorized||!area||$('dispatchPanel').hidden)return;
+ const start=$('dispatchFrom').value,end=$('dispatchTo').value,warehouse=area,seq=dispatchSeq;
+ const valid=()=>authorized&&canAdmin&&warehouse===area&&seq===dispatchSeq&&!$('dispatchPanel').hidden;
+ const heading=$('dispatchHeading');
+ if(!start||!end||start>end||start<'1000-01-01'||end>'9999-12-30'||end.length!==10||start.length!==10){
+  heading.textContent=tr('请选择有效日期范围。');return;
+ }
+ heading.textContent=tr('正在载入…');
+ try{
+  const from=start+'T00:00:00+08:00',until=dispatchDate(end,1)+'T00:00:00+08:00';
+  const [log,counts]=await Promise.all([
+   allPages(()=>client.from('wh_log').select('id,at,action,actor,previous,current_data').eq('area_id',warehouse)
+   .in('action',['out','count','expiry_goods_update']).gte('at',from).lt('at',until)
+   .order('at',{ascending:false}).order('id',{ascending:false})),
+   allPages(()=>client.from('wh_counts').select('id,goods,version,product,expiry,before_qty,actual,created,state,person,reviewed_at')
+    .eq('area_id',warehouse).eq('state','approved').gte('created',from).lt('created',until).order('created').order('id'))
+  ]);
+  if(!valid())return;
+  const late=[...new Set(counts.filter(c=>Date.parse(c.reviewed_at)>=Date.parse(until)).map(c=>c.reviewed_at))];
+  for(let i=0;i<late.length;i+=20){
+   const batch=late.slice(i,i+20);
+   log.push(...await allPages(()=>client.from('wh_log').select('id,at,action,previous').eq('area_id',warehouse)
+    .eq('action','count').in('at',batch).order('id')));
+   if(!valid())return;
+  }
+  const events=weeklyEvents(log,counts);
+  if(!valid())return;
+  dispatchData={warehouse,start,end,groups:dispatchSummary(events)};dispatchPaint();
+ }catch{if(valid())heading.textContent=tr('读取失败，请刷新重试。')}
+}
+function dispatchWeek(shift){
+ const base=shift&&$('dispatchFrom').value||todayISO();
+ const [from,to]=dispatchRange(base,shift);
+ $('dispatchFrom').value=from;$('dispatchTo').value=to;dispatchLoad();
+}
+$('dispatchPrev').onclick=()=>dispatchWeek(-1);
+$('dispatchNow').onclick=()=>dispatchWeek(0);
+$('dispatchNext').onclick=()=>dispatchWeek(1);
+$('dispatchFrom').onchange=$('dispatchTo').onchange=$('dispatchRefresh').onclick=dispatchLoad;
+$('dispatchSearch').oninput=dispatchPaint;
 
 applyLanguage(language);
 initialize();
