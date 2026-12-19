@@ -116,14 +116,13 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
 @media(max-width:650px){.tabs.admin-tabs{grid-template-columns:1fr}.staff-permissions,.staff-form-grid{grid-template-columns:1fr}.staff-row{align-items:flex-start}.staff-head{align-items:flex-start}}
 .packing{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.brandFilter{max-width:280px;margin:12px 0}.cartons{margin-bottom:10px}.cartons small,details.stocklog{color:var(--muted);font-size:13px}.stocklog{margin-top:10px}.stocklog summary{cursor:pointer}.stocklog p{margin:6px 0}.stockOut{background:#24534f!important;color:#c3fff2!important}#stockDialog{width:min(430px,94vw);padding:22px;border:1px solid #536c80;border-radius:15px;background:#192736;color:#e5eef7}#stockDialog::backdrop{background:#050b14b8}#stockDialog label{display:block;margin:10px 0}#stockDialog output{display:block;margin:16px 0;color:#91e5ce;font-weight:700}.goods-batch-main .actions{flex-wrap:wrap}@media(max-width:980px){.goods-batch-main{grid-template-columns:1fr 1fr}.goods-batch-main .actions{grid-column:1/-1;justify-content:start}}
 #app .tabs{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
-#returnForm textarea{width:100%;resize:vertical;margin:8px 0}
-#seriesDialog,#returnDialog{width:min(460px,94vw);padding:22px;background:#192736;color:#edf5ff;border:1px solid #536c80;border-radius:16px}
+#seriesDialog{width:min(460px,94vw);padding:22px;background:#192736;color:#edf5ff;border:1px solid #536c80;border-radius:16px}
 .goods-group-sub{align-items:center}.goods-group-sub .classify{background:#21536a;border:1px solid #6baaba;color:#effaff;padding:4px 13px;min-height:32px}
 #seriesDialog .actions{margin-top:18px;justify-content:flex-end}
 #seriesProduct{font-weight:700;overflow-wrap:anywhere}
 #seriesHint,.seriesHint{display:block;color:#a6d7ef;margin:8px 0}
-#seriesDialog::backdrop,#returnDialog::backdrop{background:#050b14bd}
-#returnInfo,.return-note{white-space:pre-wrap;overflow-wrap:anywhere;background:#112132;border-left:3px solid #68cabb;padding:12px;border-radius:6px}
+#seriesDialog::backdrop{background:#050b14bd}
+.return-note{white-space:pre-wrap;overflow-wrap:anywhere;background:#112132;border-left:3px solid #68cabb;padding:12px;border-radius:6px}
 #book .section-head,#book .actions{flex-wrap:wrap}
 #bookList{margin-top:18px}#bookList article:first-child{margin-top:0}
 #bookList>*{min-width:0}
@@ -408,12 +407,6 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
  <small id="seriesHint"></small>
  <div class="actions"><button type="button" class="btn" id="seriesCancel" data-i18n="取消">取消</button><button type="submit" class="btn returnBtn" id="seriesSave" data-i18n="保存分类">保存分类</button></div>
 </form></dialog>
-<dialog id="returnDialog"  aria-labelledby="returnTitle"><form id="returnForm">
- <h2 id="returnTitle" data-i18n="填写退货记录">填写退货记录</h2><p id="returnInfo"></p>
- <label for="returnText" data-i18n="请核对本批数量，填写纸本退货簿页码、单号或处理说明。"></label>
- <textarea rows="3" maxlength="500" id="returnText" required></textarea>
- <div class="actions"><button class="btn" type="button" id="returnCancel" data-i18n="取消">取消</button><button type="submit" class="btn returnBtn" id="finishReturn" data-i18n="已处理">已处理</button></div>
-</form></dialog>
 <section id="records">
    <div class="stats" aria-label="全部记录统计" data-i18n-aria-label="全部记录统计">
     <button class="stat active" data-filter="all"><span data-i18n="全部货物记录">全部货物记录</span><strong id="countAll">0</strong></button>
@@ -489,9 +482,12 @@ Object.assign(translations,{
  '已将 {n} 个批次归入「{series}」。':{en:'Updated {n} batches to “{series}”.',ms:'{n} kelompok dikemas kini kepada “{series}”.'},
  '退货簿':{en:'Goods Return Book',ms:'Buku Pulangan Barang'},
  '待退货':{en:'Awaiting return',ms:'Menunggu pemulangan'},
- '填写退货记录':{en:'Record return',ms:'Rekod pemulangan'},
+ '处理退货':{en:'Process return',ms:'Proses pemulangan'},
+ '确认退货批次和数量？':{en:'Confirm this batch and quantity?',ms:'Sahkan kelompok dan kuantiti ini?'},
+ '确定标记为已处理并存入退货簿？':{en:'Mark as handled and save to the returns book?',ms:'Tandakan sebagai selesai dan simpan dalam buku pemulangan?'},
+ '已确认退货':{en:'Return confirmed',ms:'Pemulangan disahkan'},
  '退货记录':{en:'Return details',ms:'Butiran pemulangan'},
- '请核对本批数量，填写纸本退货簿页码、单号或处理说明。':{en:'Check this batch quantity and enter the book page, reference or action taken.',ms:'Semak kuantiti kelompok ini dan isi halaman buku, nombor rujukan atau tindakan.'},
+ '核对批次和数量，确认两次后完成退货。':{en:'Check the batch and quantity, then confirm twice.',ms:'Semak kelompok dan kuantiti, kemudian sahkan dua kali.'},
  '处理时间':{en:'Processed at',ms:'Masa diproses'},
  '没有待退货的批次':{en:'No expired batches awaiting return',ms:'Tiada kelompok luput menunggu pemulangan'},
  '暂无退货记录':{en:'No returns recorded',ms:'Tiada rekod pemulangan'},
@@ -1114,7 +1110,7 @@ $('stockForm').onsubmit=async e=>{
 };
 function batchActionHTML(r){
  if(r.handled)return '';
- if(status(r)==='expired')return '<div class="actions">'+(canEdit&&$('book').hidden?'<button class="btn small" data-action="edit" data-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr('编辑'))+'</button>':'')+'<button class="btn small returnBtn" data-book-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr(canHandle?'填写退货记录':'退货簿'))+'</button></div>';
+ if(status(r)==='expired')return '<div class="actions">'+(canEdit&&$('book').hidden?'<button class="btn small" data-action="edit" data-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr('编辑'))+'</button>':'')+'<button class="btn small returnBtn" data-book-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr(canHandle?'处理退货':'退货簿'))+'</button></div>';
  const id=escapeHtml(r.id),buttons=[];
  if(canAdmin&&!r.handled&&r.quantity>0)buttons.push('<button type="button" class="btn small stockOut" data-action="out" data-id="'+id+'">'+escapeHtml(tr('出库'))+'</button>');
  if(canEdit)buttons.push('<button class="btn small" data-action="edit" data-id="'+id+'">'+escapeHtml(tr('编辑'))+'</button>');
@@ -1145,7 +1141,7 @@ function renderBook(){
  $('bookRefresh').disabled=loading||mutating;
  $('bookPending').setAttribute('aria-pressed',String(!bookDone));
  $('bookDone').setAttribute('aria-pressed',String(bookDone));
- $('bookTip').textContent=bookDone?'':tr(canHandle?'请核对本批数量，填写纸本退货簿页码、单号或处理说明。':'仅有处理权限的员工可登记退货。');
+ $('bookTip').textContent=bookDone?'':tr(canHandle?'核对批次和数量，确认两次后完成退货。':'仅有处理权限的员工可登记退货。');
  const records=bookDone?rows.filter(r=>r.handled).sort((a,b)=>String(b.returned_at).localeCompare(String(a.returned_at))):pending.sort(expiryOrder);
  if(loading||readFailed||!records.length){
   el.innerHTML='<div class="empty">'+escapeHtml(tr(loading?'正在载入…':readFailed?'读取失败':bookDone?'暂无退货记录':'没有待退货的批次'))+'</div>';return
@@ -1158,7 +1154,7 @@ $('bookPending').onclick=()=>{bookDone=false;renderBook()};
 $('bookDone').onclick=()=>{bookDone=true;renderBook()};
 $('bookRefresh').onclick=()=>{if(!loading&&!mutating)loadRows()};
 $('bookList').onclick=bookClick;
-function bookClick(e){
+async function bookClick(e){
  if(loading||mutating||!authorized)return;
  const photo=e.target.closest('[data-view-photo]');
  if(photo){openPhoto({path:photo.dataset.viewPhoto});return}
@@ -1168,28 +1164,23 @@ function bookClick(e){
  if(!canHandle){tab('book');return}
  const r=rows.find(x=>x.id===button.dataset.bookId);
  if(!r||status(r)!=='expired')return;
- const uid=session.user.id,dlg=$('returnDialog'),input=$('returnText');
- $('returnInfo').textContent=[r.goods_name,r.goods_code,locationLabel(r.storage_location),tr('到期日期')+' · '+dateLabel(r.expiry_date),tr('数量')+' · '+quantityText(r)].filter(Boolean).join('\n');
- input.value='';input.setCustomValidity('');
- input.oninput=()=>input.setCustomValidity('');
- $('returnCancel').onclick=()=>dlg.close();
- $('returnForm').onsubmit=async ev=>{
-  ev.preventDefault();
-  if(!isCurrent(uid)||!canHandle||mutating||loading)return;
-  const note=input.value.trim();
-  if(!note){input.setCustomValidity(tr('请核对本批数量，填写纸本退货簿页码、单号或处理说明。'));input.reportValidity();return}
-  setBusy(true);notice('appMessage');dlg.close();
+ const uid=session.user.id;
+ const details=[here()?.title,r.goods_name,r.goods_code,locationLabel(r.storage_location),
+  tr('到期日期')+' · '+dateLabel(r.expiry_date),tr('数量')+' · '+quantityText(r)].filter(Boolean).join('\n');
+ if(!window.confirm('1/2 · '+tr('确认退货批次和数量？')+'\n\n'+details))return;
+ if(!window.confirm('2/2 · '+tr('确定标记为已处理并存入退货簿？')+'\n\n'+details))return;
+ if(!isCurrent(uid)||!canHandle||mutating||loading||r.area_id!==area||status(r)!=='expired')return;
+ const note=tr('已确认退货');
+ setBusy(true);notice('appMessage');
   try{
    const {data,error}=await client.rpc('finish_expiry_return',{p_id:r.id,p_expected:r.updated_at,p_note:note});
    if(!isCurrent(uid))return;
    if(error)throw error;
    if(data!==true){await loadRows();throw localizedError('记录已被其他员工修改，请刷新后再试。')}
-   input.value='';
    if(await loadRows()&&isCurrent(uid))notice('appMessage',L('已存入退货簿，可在「已处理」查看。'),'success');
   }catch(err){if(isCurrent(uid))notice('appMessage',L('操作失败：{detail}',{detail:errorDetail(err)}),'error')}
   finally{if(isCurrent(uid)){setBusy(false);$('bookRefresh').disabled=false}}
- };
- dlg.showModal();input.focus()
+
 }
 function render(){renderBook();renderStats();renderDateOptions();renderList()}
 function selectDate(date){selectedDate=date;render()}function tab(name){
@@ -1741,7 +1732,7 @@ async function loadRows(){
  finally{if(id===requestId&&isCurrent(userId)){loading=false;$('refresh').disabled=mutating;render()}}
 }
 async function checkAccess(nextSession){
- whClear();const check=++accessRequest;requestId++;clearPhotoDrafts();clearPhotoCache();$('goodsRows').replaceChildren();session=nextSession;authorized=false;canEdit=canAdd=canDelete=canHandle=canExport=canAdmin=false;$('seriesDialog').close();$('returnDialog').close();$('returnForm').reset();$('stockDialog').close();$('brandFilter').value='all';resetStaffView();applyRoleUI();rows=[];loading=false;readFailed=false;editingId=null;editingVersion=null;seriesEdit=null;setBusy(false);notice('appMessage');
+ whClear();const check=++accessRequest;requestId++;clearPhotoDrafts();clearPhotoCache();$('goodsRows').replaceChildren();session=nextSession;authorized=false;canEdit=canAdd=canDelete=canHandle=canExport=canAdmin=false;$('seriesDialog').close();$('stockDialog').close();$('brandFilter').value='all';resetStaffView();applyRoleUI();rows=[];loading=false;readFailed=false;editingId=null;editingVersion=null;seriesEdit=null;setBusy(false);notice('appMessage');
  if(!session){settingPassword=false;authView('login');return}
  if(settingPassword){authView('new');return}
  screen('startup');notice('startup',L('正在验证员工权限…'));
