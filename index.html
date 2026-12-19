@@ -234,13 +234,6 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
     grid-template-columns: 1fr;
   }
 }
-#xlPanel{margin:16px 0;padding:16px;border:1px solid #5083a5;border-radius:12px;background:#162c40;color:#f2f8ff;min-width:0}
-#xlPanel summary{cursor:pointer;font-weight:700}#xlPanel .sub{margin:12px 0;color:#ccdfed}
-#xlPanel .whFlex{flex-wrap:wrap;gap:10px}#xlFile{flex:1 1 230px;min-width:0;max-width:100%}
-#xlMsg{white-space:pre-wrap;overflow-wrap:anywhere;max-height:190px;overflow:auto;margin:12px 0;color:#ffe4a7}
-#xlResult{overflow:auto;max-height:360px;margin-bottom:12px}#xlResult table{border-collapse:collapse;width:100%;min-width:620px}
-#xlResult th,#xlResult td{padding:10px;text-align:left;border-bottom:1px solid #3d5b73;max-width:270px;overflow-wrap:anywhere}
-#xlResult th{background:#224963;position:sticky;top:0}
 </style>
 </head>
 <body>
@@ -430,7 +423,7 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
    </div>
    <div class="record-layout">
     <div class="card">
-     <div class="section-head"><div><h2 id="listTitle" data-i18n="全部记录日期">全部记录日期</h2><p id="listCount" class="record-count" data-i18n="正在读取记录…">正在读取记录…</p></div><div class="actions"><button id="refresh" class="btn small" data-i18n="刷新">刷新</button><button id="exportCsv" hidden class="btn small" data-i18n="导出 CSV">导出 CSV</button></div></div>
+     <div class="section-head"><div><h2 id="listTitle" data-i18n="全部记录日期">全部记录日期</h2><p id="listCount" class="record-count" data-i18n="正在读取记录…">正在读取记录…</p></div><div class="actions"><button id="refresh" class="btn small" data-i18n="刷新">刷新</button><button id="exportCsv" hidden class="btn small" data-i18n="导出 Excel">导出 Excel</button></div></div>
      <div class="brandFilter"><label for="brandFilter" data-i18n="系列">系列</label><select id="brandFilter"><option value="all" data-i18n="全部系列">全部系列</option><option value="Knorr">Knorr</option><option value="Lady's Choice">Lady's Choice</option><option value="Carte D’Or">Carte D’Or</option><option value="" data-i18n="未分类">未分类</option></select></div><div class="filters">
       <div><label for="recordDateFilter" data-i18n="记录日期">记录日期</label><select id="recordDateFilter"><option value="" data-i18n="全部日期">全部日期</option></select></div>
       <div><label for="search" data-i18n="搜索货物">搜索货物</label><input id="search" type="search" placeholder="名称、编号或存放位置" data-i18n-placeholder="名称、编号或存放位置"></div>
@@ -443,16 +436,6 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
   <section id="entry" hidden>
    <div class="card form-card batch-form-card">
     <div class="section-head"><div><h2 id="formTitle" data-i18n="批量记录到期货物">批量记录到期货物</h2><p class="sub" id="entryDescription" data-i18n="选择记录日期，每种货物可添加多个到期批次，最后一次保存。">选择记录日期，每种货物可添加多个到期批次，最后一次保存。</p></div></div>
-    <details id="xlPanel" hidden>
-     <summary>📥 <span data-xl="title"></span> · <span id="xlWarehouse"></span></summary>
-     <p class="sub" data-xl="help"></p><p class="sub" id="xlPack" data-xl="pack"></p>
-     <div class="whFlex"><button type="button" class="btn" id="xlTemplate" data-xl="tpl"></button>
-      <input type="file" id="xlFile" aria-label="Excel .xlsx" accept=".xlsx">
-     </div>
-     <div role="status" id="xlMsg"></div><div id="xlResult"></div>
-     <div class="whFlex"><button type="button" class="btn primary" id="xlSave" data-xl="save" disabled></button>
-      <button type="button" class="btn" id="xlClear" data-xl="clear" hidden></button></div>
-    </details>
     <form id="goodsForm">
      <div class="batch-date"><div class="field"><label for="recordDate"><span data-i18n="记录日期">记录日期</span> <span class="required">*</span></label><input id="recordDate" type="date" required></div><p class="sub" id="batchDateHint" data-i18n="所有货物使用此记录日期，每种货物可登记多个不同到期日期。">所有货物使用此记录日期，每种货物可登记多个不同到期日期。</p></div>
      <div id="goodsRows" class="batch-rows"></div>
@@ -572,7 +555,6 @@ function receivingDraft(){
  return ['receivingGoodsName','receivingQuantity','receivingExpiry','receivingLocation'].some(k=>$(k).value);
 }
 function clearReceiving(){
- xlReset();$('xlPanel').open=false;$('xlFile').disabled=$('xlClear').disabled=false;
  stockRequest++;suggestionRequest++;
  $('stockReceivingForm').reset();
  $('stockReceivingForm').querySelectorAll('input,button,select').forEach(el=>el.disabled=false);
@@ -954,7 +936,6 @@ function refreshSeriesHint(){
 function renderFormLabels(){refreshSeriesHint();$('formTitle').textContent=tr(editingId?'编辑货物记录':'批量记录到期货物');$('entryDescription').textContent=tr(editingId?'编辑此批次，也可以添加新的到期日期。':'选择记录日期，每种货物可添加多个到期批次，最后一次保存。')}
 function canWriteForm(){return authorized&&(editingId?canEdit:canAdd)}
 function applyRoleUI(){
- xlLabels();
  const entryAllowed=canAdd||(canEdit&&!!editingId);
  document.querySelector('[data-tab="entry"]').hidden=!entryAllowed;
  document.querySelector('[data-tab="staff"]').hidden=!canAdmin;
@@ -1212,7 +1193,6 @@ function bookClick(e){
 }
 function render(){renderBook();renderStats();renderDateOptions();renderList()}
 function selectDate(date){selectedDate=date;render()}function tab(name){
- if(name!=='entry')xlReset();
 
  if(name==='inventory'&&!here()?.counting||
     ['brands','audit'].includes(name)&&!canAdmin)return;
@@ -1655,7 +1635,6 @@ function hasDraft(){
  return batchRows().length>1||totalLots()>1||($('recordDate').value&&$('recordDate').value!==todayISO())||batchRows().some(row=>{const p=readProduct(row);return !!(p.series||p.pack_size||p.goods_name||p.goods_code||p.storage_location||p.note||p.lots.some(l=>l.expiry_date||l.photos.length||l.quantities.some(q=>q.qty||(!cartonsOnly()&&q.unit))))});
 }
 function resetForm(){
- xlReset();
  editingId=null;editingVersion=null;seriesEdit=null;clearPhotoDrafts();$('goodsForm').reset();$('recordDate').value=todayISO();$('goodsRows').replaceChildren();renderFormLabels();$('clearForm').hidden=false;$('cancelEdit').hidden=true;if(canAdd)addGoodsRow();applyRoleUI();
 }
 let seriesEdit=null;
@@ -2135,7 +2114,73 @@ $('recordList').onclick=async e=>{
  }catch(error){if(isCurrent(userId))notice('appMessage',L('操作失败：{detail}',{detail:errorDetail(error)}),'error')}finally{if(isCurrent(userId))setBusy(false)}
 };
 function csvCell(value){let s=String(value??'');if(/^\s*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
-$('exportCsv').onclick=()=>{if(!canExport||!authorized)return;const list=filteredRows();if(!list.length)return;const csv=[['记录日期','系列','装箱规格','货物名称','货物编号','到期日期','箱数','桶数','其他数量','其他单位','存放位置','到期状态','备注','退货记录','处理时间'].map(key=>tr(key)),...list.map(r=>{const p=quantityParts(r);return [r.record_date,r.series||'',r.pack_size||'',r.goods_name,r.goods_code,r.expiry_date,p.box_qty,p.bucket_qty,p.other_qty,unitLabel(p.other_unit),locationLabel(r.storage_location),statusText(r),r.note,r.return_note||'',r.returned_at||'']})].map(line=>line.map(csvCell).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=tr('货物到期记录')+'-'+(selectedDate||todayISO())+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+Object.assign(translations,{
+ '导出 Excel':{en:'Export Excel',ms:'Eksport Excel'},
+ '数量明细':{en:'Quantity details',ms:'Butiran kuantiti'},
+ '无法导出 Excel，请刷新后重试。':{en:'Excel export failed. Refresh and retry.',ms:'Eksport Excel gagal. Muat semula dan cuba lagi.'}
+});
+// Create a standard uncompressed ZIP package locally. No external service receives the data.
+function recordsZip(files){
+ const enc=new TextEncoder(),blocks=[],central=[];
+ const table=Uint32Array.from({length:256},(_,n)=>{
+  for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);
+  return n>>>0
+ });
+ const header=(...fields)=>{
+  const buf=new Uint8Array(fields.reduce((n,v)=>n+(Array.isArray(v)?4:2),0)),dv=new DataView(buf.buffer);
+  let i=0;
+  for(const v of fields)if(Array.isArray(v)){dv.setUint32(i,v[0],true);i+=4}else{dv.setUint16(i,v,true);i+=2}
+  return buf
+ };
+ let offset=0,dirSize=0;
+ for(const [name,xml] of Object.entries(files)){
+  const path=enc.encode(name),bytes=enc.encode(xml);
+  let crc=0xffffffff;
+  for(const v of bytes)crc=(crc>>>8)^table[(crc^v)&255];
+  const common=[20,0,0,0,33,[~crc],[bytes.length],[bytes.length],path.length,0];
+  const local=header([0x04034b50],...common);
+  const dir=header([0x02014b50],20,...common,0,0,0,[0],[offset]);
+  blocks.push(local,path,bytes);central.push(dir,path);
+  dirSize+=dir.length+path.length;offset+=local.length+path.length+bytes.length;
+ }
+ const count=central.length/2;
+ return new Blob([...blocks,...central,header([0x06054b50],0,0,count,count,[dirSize],[offset],0)],
+ {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
+}
+function recordsWorkbook(list){
+ const files={"[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>", "_rels/.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>", "xl/_rels/workbook.xml.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>", "xl/workbook.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><fileVersion appName=\"xl\" lastEdited=\"4\" lowestEdited=\"4\" rupBuild=\"4505\"/><workbookPr defaultThemeVersion=\"124226\"/><bookViews><workbookView xWindow=\"240\" yWindow=\"15\" windowWidth=\"16095\" windowHeight=\"9660\"/></bookViews><sheets><sheet name=\"Records\" sheetId=\"1\" r:id=\"rId1\"/></sheets><definedNames><definedName name=\"_xlnm.Print_Titles\" localSheetId=\"0\">Records!$1:$1</definedName></definedNames><calcPr calcId=\"124519\" fullCalcOnLoad=\"1\"/></workbook>", "xl/styles.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><numFmts count=\"3\"><numFmt numFmtId=\"164\" formatCode=\"#,##0\"/><numFmt numFmtId=\"165\" formatCode=\"yyyy-mm-dd\"/><numFmt numFmtId=\"166\" formatCode=\"yyyy-mm-dd hh:mm:ss\"/></numFmts><fonts count=\"11\"><font><sz val=\"11\"/><color theme=\"1\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"11\"/><color rgb=\"FFFFFFFF\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><sz val=\"11\"/><color rgb=\"FF153247\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"11\"/><color rgb=\"FF8E2130\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"11\"/><color rgb=\"FF775100\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"11\"/><color rgb=\"FF733702\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"11\"/><color rgb=\"FF11614D\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><b/><i/><sz val=\"11\"/><color rgb=\"FF8E2130\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><b/><i/><sz val=\"11\"/><color rgb=\"FF775100\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><b/><i/><sz val=\"11\"/><color rgb=\"FF733702\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><b/><i/><sz val=\"11\"/><color rgb=\"FF11614D\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font></fonts><fills count=\"9\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF18435A\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFFFFFF\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFCE2E1\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFFF2CB\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFFDEAB\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFD7F3E6\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFECF5F8\"/><bgColor indexed=\"64\"/></patternFill></fill></fills><borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"18\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"2\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"2\" fillId=\"3\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"164\" fontId=\"2\" fillId=\"3\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"165\" fontId=\"2\" fillId=\"3\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"3\" fillId=\"4\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"4\" fillId=\"5\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"5\" fillId=\"6\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"6\" fillId=\"7\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"166\" fontId=\"2\" fillId=\"3\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"2\" fillId=\"8\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"164\" fontId=\"2\" fillId=\"8\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"165\" fontId=\"2\" fillId=\"8\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"7\" fillId=\"4\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"8\" fillId=\"5\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"9\" fillId=\"6\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"10\" fillId=\"7\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"166\" fontId=\"2\" fillId=\"8\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf></cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles><dxfs count=\"0\"/><tableStyles count=\"0\" defaultTableStyle=\"TableStyleMedium9\" defaultPivotStyle=\"PivotStyleLight16\"/></styleSheet>", "xl/worksheets/sheet1.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr><dimension ref=\"A1:P@LAST@\"/><sheetViews><sheetView showGridLines=\"0\" tabSelected=\"1\" workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/><selection pane=\"bottomLeft\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"15\"/><cols><col min=\"1\" max=\"1\" width=\"16.7109375\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"21.7109375\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"17.7109375\" customWidth=\"1\"/><col min=\"4\" max=\"4\" width=\"40.7109375\" customWidth=\"1\"/><col min=\"5\" max=\"5\" width=\"22.7109375\" customWidth=\"1\"/><col min=\"6\" max=\"6\" width=\"16.7109375\" customWidth=\"1\"/><col min=\"7\" max=\"8\" width=\"13.7109375\" customWidth=\"1\"/><col min=\"9\" max=\"9\" width=\"15.7109375\" customWidth=\"1\"/><col min=\"10\" max=\"10\" width=\"17.7109375\" customWidth=\"1\"/><col min=\"11\" max=\"11\" width=\"23.7109375\" customWidth=\"1\"/><col min=\"12\" max=\"12\" width=\"25.7109375\" customWidth=\"1\"/><col min=\"13\" max=\"14\" width=\"38.7109375\" customWidth=\"1\"/><col min=\"15\" max=\"15\" width=\"24.7109375\" customWidth=\"1\"/><col min=\"16\" max=\"16\" width=\"34.7109375\" customWidth=\"1\"/></cols><sheetData>@ROWS@</sheetData><autoFilter ref=\"A1:P@LAST@\"/><pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/><pageSetup fitToHeight=\"0\" orientation=\"landscape\"/></worksheet>"};
+ const key='xl/worksheets/sheet1.xml';
+ const escape=v=>String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'')
+  .replace(/_x[\da-f]{4}_/ig,m=>'_x005F_'+m.slice(1)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const cell=(ref,style,val)=>typeof val==='number'&&Number.isFinite(val)
+  ?'<c r="'+ref+'" s="'+style+'"><v>'+val+'</v></c>'
+  :'<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+escape(val)+'</t></is></c>';
+ const day=iso=>{const n=Date.parse(iso+'T00:00:00Z')/86400000+25569;return n>=61?n:iso};
+ const columns=['记录日期','系列','装箱规格','货物名称','货物编号','到期日期','箱数','桶数','其他数量','其他单位','存放位置','到期状态','备注','退货记录','处理时间','数量明细'];
+ const ref=(j,n)=>String.fromCharCode(65+j)+n;
+ const output=['<row r="1" ht="30" customHeight="1">'+columns.map((k,j)=>cell(ref(j,1),1,tr(k))).join('')+'</row>'];
+ list.forEach((r,i)=>{
+  const p=quantityParts(r),n=i+2,base=2+8*(i%2);
+  const stamp=r.returned_at?Date.parse(r.returned_at):NaN;
+  const vals=[day(r.record_date),r.series,r.pack_size||'',r.goods_name,String(r.goods_code??''),day(r.expiry_date),
+   p.box_qty,p.bucket_qty,p.other_qty,unitLabel(p.other_unit),locationLabel(r.storage_location),statusText(r),r.note,r.return_note,
+   Number.isFinite(stamp)?stamp/86400000+25569+8/24:'',quantityText(r)];
+  const styles=[2,0,1,0,0,2,1,1,1,0,0,({expired:3,soon:4,today:5,handled:6})[status(r)]||0,0,0,7,0];
+  output.push('<row r="'+n+'">'+vals.map((v,j)=>cell(ref(j,n),base+styles[j],v)).join('')+'</row>');
+ });
+ files[key]=files[key].replaceAll('@LAST@',String(list.length+1)).replace('@ROWS@',()=>output.join(''));
+ return recordsZip(files)
+}
+$('exportCsv').onclick=()=>{
+ if(!canExport||!authorized||!area||loading||readFailed)return;
+ const list=filteredRows();if(!list.length)return;
+ try{
+  const url=URL.createObjectURL(recordsWorkbook(list)),a=document.createElement('a');
+  a.href=url;a.download=[here()?.title,tr('货物到期记录'),selectedDate||todayISO()].filter(Boolean).join('-').replace(/[\\/:*?"<>|]/g,'_')+'.xlsx';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+ }catch(e){notice('appMessage',L('无法导出 Excel，请刷新后重试。'),'error')}
+};
+
 let displayedDay=todayISO();
 function updateDay(){if(authorized&&displayedDay!==todayISO()){displayedDay=todayISO();render()}}
 async function resumeSession(){
@@ -2187,204 +2232,6 @@ async function initialize(){
  }catch(error){notice('startup',L('无法初始化云端服务：{detail}',{detail:errorDetail(error)}),'error')}
 }
 $('languageSelect').addEventListener('change',e=>applyLanguage(e.target.value));
-// Excel import. Only read the active warehouse template. No external parser or upload.
-const xlTemplates={"3aca7f2c-fb62-434c-957b-efc424861e70": {"title": "Unilever", "headers": ["貨物名稱* / Product", "到期日期* / Expiry", "位置* / Location", "箱數 / Cartons", "品牌 / Brand", "桶數 / Pails", "散貨數 / Loose qty", "散貨單位 / Unit", "每箱數量 / Pack size", "貨號 / Code", "備註 / Notes"], "file": "Unilever.xlsx", "b64": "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"}, "281e5ef1-868c-4d66-9a9e-155d9775177a": {"title": "Etika", "headers": ["貨物名稱* / Product", "到期日期* / Expiry", "位置* / Location", "箱數* / Cartons", "貨號 / Code", "備註 / Notes"], "file": "Etika.xlsx", "b64": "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"}, "cd6ef739-68a6-4172-b039-23edcc098e3d": {"title": "Yeo's", "headers": ["貨物名稱* / Product", "到期日期* / Expiry", "位置* / Location", "箱數* / Cartons", "貨號 / Code", "備註 / Notes"], "file": "Yeos.xlsx", "b64": "UEsDBBQAAAAIAA9Vk11Gx01IlQAAAM0AAAAQAAAAZG9jUHJvcHMvYXBwLnhtbE3PTQvCMAwG4L9SdreZih6kDkQ9ip68zy51hbYpbYT67+0EP255ecgboi6JIia2mEXxLuRtMzLHDUDWI/o+y8qhiqHke64x3YGMsRoPpB8eA8OibdeAhTEMOMzit7Dp1C5GZ3XPlkJ3sjpRJsPiWDQ6sScfq9wcChDneiU+ixNLOZcrBf+LU8sVU57mym/8ZAW/B7oXUEsDBBQAAAAIAA9Vk1170W037gAAACsCAAARAAAAZG9jUHJvcHMvY29yZS54bWzNksFqwzAMhl9l+J7ITkZhJs2lo6cOBits7GZstTWLE2NrJH37OV6bMrYH2NHS70+fQI32Ug8Bn8PgMZDFeDe5ro9S+zU7EXkJEPUJnYplSvSpeRiCU5Se4Qhe6Q91RKg4X4FDUkaRghlY+IXI2sZoqQMqGsIFb/SC95+hyzCjATt02FMEUQpg7TzRn6eugRtghhEGF78LaBZirv6JzR1gl+QU7ZIax7Ec65xLOwh4e9q95HUL20dSvcb0K1pJZ49rdp38Wm8e91vWVrxaFaIqxMOeV/Key5q/z64//G7CbjD2YP+x8VWwbeDXXbRfUEsDBBQAAAAIAA9Vk12ZXJwjEAYAAJwnAAATAAAAeGwvdGhlbWUvdGhlbWUxLnhtbO1aW3PaOBR+76/QeGf2bQvGNoG2tBNzaXbbtJmE7U4fhRFYjWx5ZJGEf79HNhDLlg3tkk26mzwELOn7zkVH5+g4efPuLmLohoiU8nhg2S/b1ru3L97gVzIkEUEwGaev8MAKpUxetVppAMM4fckTEsPcgosIS3gUy9Zc4FsaLyPW6rTb3VaEaWyhGEdkYH1eLGhA0FRRWm9fILTlHzP4FctUjWWjARNXQSa5iLTy+WzF/NrePmXP6TodMoFuMBtYIH/Ob6fkTlqI4VTCxMBqZz9Wa8fR0kiAgsl9lAW6Sfaj0xUIMg07Op1YznZ89sTtn4zK2nQ0bRrg4/F4OLbL0otwHATgUbuewp30bL+kQQm0o2nQZNj22q6RpqqNU0/T933f65tonAqNW0/Ta3fd046Jxq3QeA2+8U+Hw66JxqvQdOtpJif9rmuk6RZoQkbj63oSFbXlQNMgAFhwdtbM0gOWXin6dZQa2R273UFc8FjuOYkR/sbFBNZp0hmWNEZynZAFDgA3xNFMUHyvQbaK4MKS0lyQ1s8ptVAaCJrIgfVHgiHF3K/99Ze7yaQzep19Os5rlH9pqwGn7bubz5P8c+jkn6eT101CznC8LAnx+yNbYYcnbjsTcjocZ0J8z/b2kaUlMs/v+QrrTjxnH1aWsF3Pz+SejHIju932WH32T0duI9epwLMi15RGJEWfyC265BE4tUkNMhM/CJ2GmGpQHAKkCTGWoYb4tMasEeATfbe+CMjfjYj3q2+aPVehWEnahPgQRhrinHPmc9Fs+welRtH2Vbzco5dYFQGXGN80qjUsxdZ4lcDxrZw8HRMSzZQLBkGGlyQmEqk5fk1IE/4rpdr+nNNA8JQvJPpKkY9psyOndCbN6DMawUavG3WHaNI8ev4F+Zw1ChyRGx0CZxuzRiGEabvwHq8kjpqtwhErQj5iGTYacrUWgbZxqYRgWhLG0XhO0rQR/FmsNZM+YMjszZF1ztaRDhGSXjdCPmLOi5ARvx6GOEqa7aJxWAT9nl7DScHogstm/bh+htUzbCyO90fUF0rkDyanP+kyNAejmlkJvYRWap+qhzQ+qB4yCgXxuR4+5Xp4CjeWxrxQroJ7Af/R2jfCq/iCwDl/Ln3Ppe+59D2h0rc3I31nwdOLW95GblvE+64x2tc0LihjV3LNyMdUr5Mp2DmfwOz9aD6e8e362SSEr5pZLSMWkEuBs0EkuPyLyvAqxAnoZFslCctU02U3ihKeQhtu6VP1SpXX5a+5KLg8W+Tpr6F0PizP+Txf57TNCzNDt3JL6raUvrUmOEr0scxwTh7LDDtnPJIdtnegHTX79l125COlMFOXQ7gaQr4Dbbqd3Do4npiRuQrTUpBvw/npxXga4jnZBLl9mFdt59jR0fvnwVGwo+88lh3HiPKiIe6hhpjPw0OHeXtfmGeVxlA0FG1srCQsRrdguNfxLBTgZGAtoAeDr1EC8lJVYDFbxgMrkKJ8TIxF6HDnl1xf49GS49umZbVuryl3GW0iUjnCaZgTZ6vK3mWxwVUdz1Vb8rC+aj20FU7P/lmtyJ8MEU4WCxJIY5QXpkqi8xlTvucrScRVOL9FM7YSlxi84+bHcU5TuBJ2tg8CMrm7Oal6ZTFnpvLfLQwJLFuIWRLiTV3t1eebnK56Inb6l3fBYPL9cMlHD+U751/0XUOufvbd4/pukztITJx5xREBdEUCI5UcBhYXMuRQ7pKQBhMBzZTJRPACgmSmHICY+gu98gy5KRXOrT45f0Usg4ZOXtIlEhSKsAwFIRdy4+/vk2p3jNf6LIFthFQyZNUXykOJwT0zckPYVCXzrtomC4Xb4lTNuxq+JmBLw3punS0n/9te1D20Fz1G86OZ4B6zh3OberjCRaz/WNYe+TLfOXDbOt4DXuYTLEOkfsF9ioqAEativrqvT/klnDu0e/GBIJv81tuk9t3gDHzUq1qlZCsRP0sHfB+SBmOMW/Q0X48UYq2msa3G2jEMeYBY8wyhZjjfh0WaGjPVi6w5jQpvQdVA5T/b1A1o9g00HJEFXjGZtjaj5E4KPNz+7w2wwsSO4e2LvwFQSwMEFAAAAAgAD1WTXdID0Xe4CwAAE1oAABgAAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWzdnG1v28gVRv+KoAItUHRX5Aw5JOMXIMnNbBdIimDTbrEfFZuOhciiStF1UvTHly+y48neQ83nLpCVzYeH5jOj7Jy1pDl/aNrPh9u67hZf7ra7w8Xytuv2L1arw9Vtfbc+/Njs612f3DTt3brrv20/rQ77tl5fj9DddmWSxK3u1pvd8vJ8PPa+vTzv1h9fN9umXbSfPl4skyR1pSuq5eryvLnvtptd/b5dHO7v7tbt11f1tnm4WKbLxwO/bD7ddsOB/uz9+lP9oe7+se/Pv9l0f2/e9weO2erpp11v7urdYdPsFm19c7F8mb7waWKGc8ZTft3UD4dnXy8Ot83DT+3m+m1/I33jZLkYRuFj03we4p+vh0PDz97Viy8f9tvNeDeLr8cvzXLRNfu39U33ut5uL5av7HKxvuo2/67f98TF8mPTdc3d2KLv1K27/thN2/yn3o13VG/r/uT+Xvfj2f2lplOVbLrS8JM4Pf6c6QamG3o5jOW/jkPxbaSGbs+/fhwSP05tP8Af14e6n7V/bq6724tluVxc1zfr+233S/Pw1/o4Kflwvatmexj/vXiYzrX9mFzdH/rbOcL9HdxtdtPj+stxwp4BJgPAHAETC9gjYGOB7AhksUB+BPLvACztjoAbx34arHGkZd2tL8/b5mHRjmcPI2rd41Wexrh/7l0NZ4zzOJ7YH93shr82H7q2Tzf9BbvL3+rmT4fFYvHf/s8f/2AyY/Oz/tHaMhseU1ON3yelLc7GU0pj3PSVTfq/kn1o09yas4Ud+DRJh/NtaUo7cKYqi/7R5aYyw/dFXlXDY26S4TGtKleefeOeznN2Om7KNDlbpEmyGH9OPhxM+6sm40lJmU8nTxetqh5e/Nb/88O7dz+IPJ56vur6IRz6rq76P/3QPY2fOY6f4fEz4/gZGL/+tlySjPdamXK8jTRPi3FY+ps/+/NitXjfNtf3V114G+PFX526eD8wWfK8Y9B5uPibL/tN+1W59uuT107sNH/GGTNe621ztR7+26BcTU4OQ+rceGd5Vbjxaq/XbdfsDsrF3sSOqc2GmsO1mutauZA/3dHZ4Yloc9s/EfsL/a3p6sPME8JOTwgz84Sw48+0488c1qtvszkl2e+T18jIlOS/T94g47UkaJGdbpGN13BKiykplBbIyJSUSgtkvJYELfLTLXKcixznAhnJcS6Q8VoStHCnWzicC4dzgYw4nAtkvJYELYrTLQqciwLnAhkpcC6Q8VoStChPtyhxLkqcC2SkxLlAxmtJ0KI63aLCuahwLpCRCucCGa8lQYs0OV1jOAdm4xhp08GUHCNtQpjyahSWSSPKpDgpx0ibFabkGGnzwpRXo7CMiShjeGYMzwxScozUmUHKq1FYJmJFT3lJT3lNZ0pSXtWZ8moUlolY2FNe2VNe2pmSlBd3prwahWUi1veUF/iUV3imJOU1nimvRmGZiGU+5XU+5YWeKUl5qWfKq1FYJmK1T3m5T3m9Z0pSXvGZ8moUlolY9FNe9VNe9pmSlBd+prwahWUi1v6UF/+UV3+mJOX1nymvRuH/fEcYgGEDMGwATIlhA2DKq1FYJsIADBuAYQNgSgwbAFNejcIyEQZg2AAMGwBTYtgAmPJqFJaJMADDBmDYAJgSwwbAlFejsEyEARg2AMMGwJQYNgCmvBqFZSIMwLABGDYApsSwATDl1SgsE2EAhg3AsAEwJYYNgCmvRmGZCAMwbACGDYApMWwATHk1CstEGIBhAzBsAEyJYQNgyqtRWCbCAAwbgGEDYEoMGwBTXo3C37ZGGIBlA7BsAEyJZQNgyqtRWCbCACwbgGUDYEosGwBTXo3CMhEGYNkALBsAU2LZAJjyahSWifmt/syv9Wd+rz/zi/2Z3+zP/Gr/pAHYCAOwbACWDYApsWwATHk1CstEGIBlA7BsAEyJZQNgyqtRWCbCACwbgGUDYEosGwBTXo3CMhEGYNkALBsAU2LZAJjyahSWiTAAywZg2QCYEssGwJRXo7BMhAFYNgDLBsCUWDYAprwaha9URhhAxgaQsQEwJRkbAFNejcIyEQaQsQFkbABMScYGwJRXo7BMhAFkbAAZGwBTkrEBMOXVKCwTYQAZG0DGBsCUZGwATHk1CsvEvLw/8/r+zAv8M6/wz7zEP/Ma/0kDyCIMIGMDyNgAmJKMDYApr0ZhmQgDyNgAMjYApiRjA2DKq1FYJsIAMjaAjA2AKcnYAJjyahSWiTCAjA0gYwNgSjI2AKa8GoVlIgwgYwPI2ACYkowNgCmvRuG7fCIMIGcDyNkAmJKcDYApr0ZhmQgDyNkAcjYApiRnA2DKq1FYJsIAcjaAnA2AKcnZAJjyahSWiTCAnA0gZwNgSnI2AKa8GoVlIgwgZwPI2QCYkpwNgCmvRmGZmPf5zbzRb+adfjNv9Zt5r9/Mm/1OGkAeYQA5G0DOBsCU5GwATHk1CstEGEDOBpCzATAlORsAU16NwjIRBpCzAeRsAExJzgbAlFejsEyEAeRsADkbAFOSswEw5dUofIdshAE4NgDHBsCUODYAprwahWUiDMCxATg2AKbEsQEw5dUoLBNhAI4NwLEBMCWODYApr0ZhmQgDcGwAjg2AKXFsAEx5NQrLRBiAYwNwbABMiWMDYMqrUVgmwgAcG4BjA2BKHBsAU16NwjIRBuDYABwbAFPi2ACY8moUlokwAMcG4NgAmBLHBsCUV6OwTIQBODYAxwbAlDg2AKa8GoVlIgzAsQE4NgCmxLEBMOXVKPx0SYQBFGwABRsAU1KwATDl1SgsE2EABRtAwQbAlBRsAEx5NQrLRBhAwQZQsAEwJQUbAFNejcIyEQZQsAEUbABMScEGwJRXo7BMhAEUbAAFGwBTUrABMOXVKCwTYQAFG0DBBsCUFGwATHk1CstEGEDBBlCwATAlBRsAU16NwjIxn/yb+ejfzGf/Zj78N/Ppv5mP/500gCLCAAo2gIINgCkp2ACY8moUlokwgIINoGADYEoKNgCmvBqFn8yMMICSDaBkA2BKSjYAprwahWUiDKBkAyjZAJiSkg2AKa9GYZkIAyjZAEo2AKakZANgyqtRWCbCAEo2gJINgCkp2QCY8moUlokwgJINoGQDYEpKNgCmvBqFZSIMoGQDKNkAmJKSDYApr0ZhmQgDKNkASjYApqRkA2DKq1FYJsIASjaAkg2AKSnZAJjyahSWidkCYGYPgJlNAGZ2AZjZBmBmH4CTBlBGGEDJBlCyATAlJRsAU16Nwl0NIgygYgOo2ACYkooNgCmvRmGZCAOo2AAqNgCmpGIDYMqrUVgmwgAqNoCKDYApqdgAmPJqFJaJMICKDaBiA2BKKjYAprwahWUiDKBiA6jYAJiSig2AKa9GYZkIA6jYACo2AKakYgNgyqtRWCbCACo2gIoNgCmp2ACY8moUlokwgIoNoGIDYEoqNgCmvBqFZSIMoGIDqNgAmJKKDYApr0ZhmZi9gGY2A5rZDWhmO6CZ/YBmNgSK2BEoakuguT2B5jYFmtsVaG5boLl9gU5vDJTE7AyUzGwNlMzsDcScPGbqrg3MeT37rlOEEIwn4TyxEsxw8pjp88RWoGdTp9WzTTXv6vbTuP3pYXHV3O+OfZ6OPtsYdtyU89vpl+fX/QV+XW831+MGik+8WX4fPW6q+tq+OHa9bR6kbfbSPOzGbWSHAz/v9vfdu/pwGHeqPR5807ZN+3Swn6b1dts8vNqud5/Hb+shv1gOux3mdtzZ0VXTNp55Me0eWabTHo1pZbPjtp7DcZvYaZfJJJ8e8zQdH407bgc6Xa//tiimPR5Nedzr0Tzt+fi43WY/yF/3/Q1uN4eurz9s+nu/XaeXy5fmL7I8Xz0dOF+FQ0NDJfaF/H8P1cNts62Xi2Zft+tuuLGPdfdQ17vnw5c+H7njV+bSpFmRldZlxVNslIH97sBh2hT53br9tOmfrNv6pn+uJj8OL22001/k6Zuu2Y/DNe0SPG03W6+v63Y4oc9vmqZ7/Gb4G/G0D/Tl/wBQSwMEFAAAAAgAD1WTXVah2/AnAwAAhxEAAA0AAAB4bC9zdHlsZXMueG1s3Vhtb9owEP4rUb53AQIpmQCpjRZt0zpVaj/sqyFOsOSXzDEV7NfPF4eE0FzVbp2EFoRi35N77jmfXwKLyhw4fdhSary94LJa+ltjyo9BUG22VJDqgyqptEiutCDGdnURVKWmJKvASfBgMhpFgSBM+quF3IlUmMrbqJ00S3/cmjx3+5JZYzT1PUeXqIwu/YO9roS4yjI/WC2ChmO1yJXsqKa+M1hCIqj3RPjSTwhna83AKyeC8YMzT8CwUVxpz9gcKOiwluqXg8euB+k1PIJJpevYLsJ5nDu20apSufG+bqksPtM65Lqh66LpYr30R6O0vnohw3/KPn4ze49xPA/jWYQy1jcoB+O8LUfkO8NqURJjqJap7dQ+tfEZ5DXtx0Np61FochhPZv6rHSrFWQYhi6SnfBaOprc1zYnr35JOrmdR/M6kn27SaXr9zqTpdXqTJihpfbOFWyudUd1blM60WnCaG+uuWbGFu1ElTD1ljBK2kTFSKEnquh49moal3VDOH2D3+JH3uPf5yWIfwVKXbdMKapqOxnWA/5TNcZ/Qxn9E65XsSZnbnc1G1v2fO2XovaY529f9fd7Gx9jHHfvkjJ2UJT/ccFZIQV3urw64WpCjn/dEtWEbWHUb26Xa95jMGkIYmH2Oq5t06sILUTeNO3lhJ296IfKaw+dy9V20OqS4swuRhxX3YvRdmrqg2WdPNvPeVt5aPXihWPrf4a2Nd/G89Y5xw2TT27LMRni2o1t6Q9b2LbPHb5/PaE523Dy24NLv2nc0YzsRt0/dwxg0T3Xtb3ByjaP2ncbGgjT3NEuarj0re4emu8DhHOnerJ4jmI/DhhHAsDiYAszHeWFx/qd85mg+DsO0zQeROeozR32c1xCS1B8szrBPbK/hTOM4DKMIG9EkGVSQYOMWRfAdZsO0gQcWByK9bazxauMz5OV5gNX0pRmCZYrPRCxTfKwBGR438Ijj4WpjccADqwI2dyD+cByYU8M+YQhVxbRhKxhH4hhDYC4Oz9EoQkYngs9wfbBVEoZxPIwANqwgDDEEViOOYApAA4aE7lf/2XkUHM+poPvrZfUbUEsDBBQAAAAIAA9Vk12XirscwAAAABMCAAALAAAAX3JlbHMvLnJlbHOdkrluwzAMQH/F0J4wB9AhiDNl8RYE+QFWog/YEgWKRZ2/r9qlcZALGXk9PBLcHmlA7TiktoupGP0QUmla1bgBSLYlj2nOkUKu1CweNYfSQETbY0OwWiw+QC4ZZre9ZBanc6RXiFzXnaU92y9PQW+ArzpMcUJpSEszDvDN0n8y9/MMNUXlSiOVWxp40+X+duBJ0aEiWBaaRcnToh2lfx3H9pDT6a9jIrR6W+j5cWhUCo7cYyWMcWK0/jWCyQ/sfgBQSwMEFAAAAAgAD1WTXfJMt+s1AQAAIgIAAA8AAAB4bC93b3JrYm9vay54bWyNUcFKw0AQ/ZWwF2+mLVqwNF4sakG0WCl43CSTZujuTpidtNqvd5IQLHjxtPveDG/fe7s8ER9yokPy5V2ImalFmkWaxqIGb+M1NRB0UhF7Kwp5n8aGwZaxBhDv0tlkMk+9xWDul6PWhtNLQAKFIAUlO2KHcIq/8w4mR4yYo0P5zkx/d2ASjwE9nqHMzMQksabTMzGeKYh124LJucxMh8EOWLD4Q287kx82jz0jNn+3aiQz84kKVshR+o1e36rHI+jygFqhR3QCvLICT0xtg2HfyWiK9CJG38N4DiUu+D81UlVhASsqWg9Bhh4ZXGcwxBqbaJJgPWTmE+gqdnn0gXU5ZBM1ddEUL1AHvC4He6OnEioMUL6qTFRe+yk2nHRHrzO7uZ3eaQ+tcw/KvYUXsuUYcfye+x9QSwMEFAAAAAgAD1WTXSQem6KtAAAA+AEAABoAAAB4bC9fcmVscy93b3JrYm9vay54bWwucmVsc7WRPQ6DMAyFrxLlADVQqUMFTF1YKy4QBfMjEhLFrgq3L4UBkDp0YbKeLX/vyU6faBR3bqC28yRGawbKZMvs7wCkW7SKLs7jME9qF6ziWYYGvNK9ahCSKLpB2DNknu6Zopw8/kN0dd1pfDj9sjjwDzC8XeipRWQpShUa5EzCaLY2wVLiy0yWoqgyGYoqlnBaIOLJIG1pVn2wT06053kXN/dFrs3jCa7fDHB4dP4BUEsDBBQAAAAIAA9Vk11lkHmSGQEAAM8DAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbK2TTU7DMBCFrxJlWyUuLFigphtgC11wAWNPGqv+k2da0tszTtpKoBIVhU2seN68z56XrN6PEbDonfXYlB1RfBQCVQdOYh0ieK60ITlJ/Jq2Ikq1k1sQ98vlg1DBE3iqKHuU69UztHJvqXjpeRtN8E2ZwGJZPI3CzGpKGaM1ShLXxcHrH5TqRKi5c9BgZyIuWFCKq4Rc+R1w6ns7QEpGQ7GRiV6lY5XorUA6WsB62uLKGUPbGgU6qL3jlhpjAqmxAyBn69F0MU0mnjCMz7vZ/MFmCsjKTQoRObEEf8edI8ndVWQjSGSmr3ghsvXs+0FOW4O+kc3j/QxpN+SBYljmz/h7xhf/G87xEcLuvz+xvNZOGn/mi+E/Xn8BUEsBAhQDFAAAAAgAD1WTXUbHTUiVAAAAzQAAABAAAAAAAAAAAAAAAIABAAAAAGRvY1Byb3BzL2FwcC54bWxQSwECFAMUAAAACAAPVZNde9FtN+4AAAArAgAAEQAAAAAAAAAAAAAAgAHDAAAAZG9jUHJvcHMvY29yZS54bWxQSwECFAMUAAAACAAPVZNdmVycIxAGAACcJwAAEwAAAAAAAAAAAAAAgAHgAQAAeGwvdGhlbWUvdGhlbWUxLnhtbFBLAQIUAxQAAAAIAA9Vk13SA9F3uAsAABNaAAAYAAAAAAAAAAAAAACAgSEIAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWxQSwECFAMUAAAACAAPVZNdVqHb8CcDAACHEQAADQAAAAAAAAAAAAAAgAEPFAAAeGwvc3R5bGVzLnhtbFBLAQIUAxQAAAAIAA9Vk12XirscwAAAABMCAAALAAAAAAAAAAAAAACAAWEXAABfcmVscy8ucmVsc1BLAQIUAxQAAAAIAA9Vk13yTLfrNQEAACICAAAPAAAAAAAAAAAAAACAAUoYAAB4bC93b3JrYm9vay54bWxQSwECFAMUAAAACAAPVZNdJB6boq0AAAD4AQAAGgAAAAAAAAAAAAAAgAGsGQAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHNQSwECFAMUAAAACAAPVZNdZZB5khkBAADPAwAAEwAAAAAAAAAAAAAAgAGRGgAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLBQYAAAAACQAJAD4CAADbGwAAAAA="}};
-const xlText={
- title:['Excel 批量导入','Excel import','Import Excel'],
- tpl:['下载模板','Download template','Muat turun templat'],
- help:['从第 3 行开始，每个批次一行，最多 100 行。记录日期为今天。只新增，不覆盖。','Start at row 3, one batch per row, up to 100. Recorded today. Add only.','Mula baris 3, satu kelompok setiap baris, maksimum 100. Tarikh hari ini. Tambah sahaja.'],
- pack:['填每箱数量时，请选散货单位，桶数留空。新增品牌可手填。','For pack sizes, select the loose unit and leave pails blank. New brands can be typed.','Untuk saiz pek, pilih unit dan kosongkan tong. Jenama baharu boleh ditaip.'],
- save:['确认导入','Confirm import','Sahkan import'],clear:['清除预览','Clear preview','Kosongkan pratonton'],
- bad:['请使用当前仓库的原始 .xlsx 模板（最多 5 MB），保留工作表名称和表头，不使用公式。','Use this area’s .xlsx template (max 5 MB). Keep the sheet name and headers. No formulas.','Gunakan templat .xlsx kawasan ini (maksimum 5 MB). Kekalkan nama helaian dan tajuk. Tanpa formula.'],
- size:['请填 1 至 100 行数据。','Enter 1–100 rows.','Masukkan 1–100 baris.'],
- date:['到期日期无效，请用 YYYY-MM-DD','Invalid expiry date. Use YYYY-MM-DD','Tarikh luput tidak sah. Guna YYYY-MM-DD'],
- qty:['数量须为整数且合计大于零，请检查装箱规格和单位','Check whole quantities, pack size and unit. Total must be positive.','Semak kuantiti bulat, saiz pek dan unit. Jumlah mesti positif.'],
- name:['请填写货物名称，检查名称、货号或备注长度','Check product name, code and notes','Semak nama, kod dan nota'],
- brand:['品牌不存在或未启用','Unknown or disabled brand','Jenama tidak dikenali atau tidak aktif'],
- loc:['存放位置无效','Invalid location','Lokasi tidak sah'],
- dupe:['同批次重复，请合并行或使用入库记录追加','Duplicate batch. Combine rows or use Stock Receiving.','Kelompok berulang. Gabung baris atau guna Penerimaan Stok.'],
- existing:['库存已有此批次，请用入库记录追加','Batch exists. Use Stock Receiving.','Kelompok wujud. Guna Penerimaan Stok.'],
- row:['行','Row','Baris'],product:['货物 / 品牌','Product / Brand','Barang / Jenama'],exp:['到期日期','Expiry','Tarikh luput'],lochead:['位置','Location','Lokasi'],amount:['数量','Quantity','Kuantiti'],notes:['备注','Notes','Nota'],
- draft:['请先保存或清空手动填写的货物。','Save or clear manual entries first.','Simpan atau kosongkan entri manual dahulu.'],
- blocked:['尚未导入，请修正后重新选取文件。','Nothing imported. Correct the file and reselect it.','Belum diimport. Betulkan dan pilih semula fail.'],
- check:['请刷新记录核对保存结果，再决定是否重试。','Refresh and verify saved rows before retrying.','Muat semula dan semak rekod sebelum mencuba lagi.'],
- old:['已过期','Expired','Luput'],unsupported:['请使用新版 Chrome、Edge 或 Safari。','Use a current Chrome, Edge or Safari.','Gunakan Chrome, Edge atau Safari terkini.']
-};
-const xt=k=>xlText[k][{zh:0,en:1,ms:2}[language]??0];
-function xlAssert(ok,k='bad'){if(!ok)throw Error(xt(k))}
-async function xlRead(buf,template){
- const a=new Uint8Array(buf),d=new DataView(buf),u=i=>d.getUint16(i,true),v=i=>d.getUint32(i,true);
- const dec=new TextDecoder('utf-8',{fatal:true}),files=new Map();
- let end=a.length-22;
- while(end>=0&&end>=a.length-65557&&v(end)!==0x06054b50)end--;
- xlAssert(end>=0&&v(end)===0x06054b50&&u(end+10)<=300);
- let p=v(end+16),budget=10*1024*1024;
- for(let i=0;i<u(end+10);i++){
-  xlAssert(v(p)===0x02014b50&&!(u(p+8)&1));
-  const n=u(p+28),key=dec.decode(a.subarray(p+46,p+46+n));
-  xlAssert(!files.has(key)&&!key.endsWith('vbaProject.bin'));
-  files.set(key,p);p+=46+n+u(p+30)+u(p+32);
- }
- async function xml(key){
-  const i=files.get(key);xlAssert(i!=null);
-  const pos=v(i+42),start=pos+30+u(pos+26)+u(pos+28),length=v(i+24),mode=u(i+10);
-  xlAssert(v(pos)===0x04034b50&&length<=budget&&[0,8].includes(mode)&&start+v(i+20)<=a.length);
-  budget-=length;
-  let bytes=a.subarray(start,start+v(i+20));
-  if(mode===8){
-   xlAssert(typeof DecompressionStream==='function','unsupported');
-   const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
-   bytes=new Uint8Array(length);let used=0;
-   for(;;){const {done,value}=await reader.read();if(done)break;
-    if(used+value.length>length){await reader.cancel();xlAssert(false)}
-    bytes.set(value,used);used+=value.length;
-   }
-   xlAssert(used===length);
-  }
-  xlAssert(bytes.length===length);
-  let crc=-1;for(const b of bytes){crc^=b;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
-  xlAssert((~crc>>>0)===v(i+16));
-  const str=dec.decode(bytes);xlAssert(!/<!DOCTYPE|<!ENTITY/i.test(str));
-  const doc=new DOMParser().parseFromString(str,'application/xml');
-  xlAssert(!doc.getElementsByTagNameNS('*','parsererror').length);return doc;
- }
- const nodes=(el,k)=>Array.from(el.getElementsByTagNameNS('*',k)),attr=(el,k)=>el.getAttribute(k);
- const book=await xml('xl/workbook.xml'),sheets=nodes(book,'sheet');
- xlAssert(sheets.length===1&&attr(sheets[0],'name')===template.title);
- const mac=['1','true'].includes(nodes(book,'workbookPr')[0]?.getAttribute('date1904'));
- const rels=await xml('xl/_rels/workbook.xml.rels');
- const rel=nodes(rels,'Relationship').find(r=>attr(r,'Id')===attr(sheets[0],'r:id'));
- xlAssert(rel);const path=attr(rel,'Target').replace(/^\/?xl\//,'');
- xlAssert(/^worksheets\/sheet\d+\.xml$/.test(path));
- const texts=el=>nodes(el,'t').map(t=>t.textContent).join('');
- const strings=files.has('xl/sharedStrings.xml')?nodes(await xml('xl/sharedStrings.xml'),'si').map(texts):[];
- const sheet=await xml('xl/'+path),lines=new Map(),seen=new Set();
- for(const c of nodes(sheet,'c')){
-  const ref=attr(c,'r'),match=/^([A-Z]+)(\d+)$/.exec(ref);
-  xlAssert(match&&!seen.has(ref));seen.add(ref);
-  const n=+match[2],j=match[1].charCodeAt(0)-65,type=attr(c,'t');
-  if(nodes(c,'f').length||type==='e'||type==='b')throw Error(ref+' · '+xt('bad'));
-  let val=type==='inlineStr'?texts(c):nodes(c,'v')[0]?.textContent??'';
-  if(type==='s'){xlAssert(/^\d+$/.test(val)&&strings[+val]!=null);val=strings[+val]}
-  val=val.trim();if(!val||n===1)continue;
-  xlAssert(match[1].length===1&&j<template.headers.length&&n>=2);
-  if(!lines.has(n))lines.set(n,Array(template.headers.length).fill(''));
-  lines.get(n)[j]=val;
- }
- xlAssert(template.headers.every((h,i)=>lines.get(2)?.[i]===h));
- lines.delete(2);xlAssert(lines.size>0&&lines.size<=MAX_BATCH,'size');
- return {lines,mac};
-}
-function xlDate(value,mac){
- if(/^\d+(?:\.0+)?$/.test(value)){
-  const n=Number(value);xlAssert(n<=2958465&&(mac||n>60),'date');
-  value=new Date((n-(mac?24107:25569))*86400000).toISOString().slice(0,10);
- }
- const match=/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:T00:00:00(?:\.0+)?Z?)?$/.exec(value);
- xlAssert(match&&+match[1]>=1900,'date');
- const iso=match[1]+'-'+match[2].padStart(2,'0')+'-'+match[3].padStart(2,'0');
- const d=new Date(iso+'T00:00:00Z');xlAssert(Number.isFinite(+d)&&d.toISOString().startsWith(iso),'date');return iso
-}
-function xlPayload(c,mac,day){
- const [name,expiry,loc,boxes]=c,fixed=cartonsOnly(),code=c.at(-2),note=c.at(-1);
- const integer=x=>{xlAssert(!x||(/^\d+(?:\.0+)?$/.test(x)&&+x<=MAX_QTY),'qty');return +x||0};
- xlAssert(name&&name.length<=200&&code.length<=100&&note.length<=1000,'name');
- xlAssert(warehouseLocations().includes(loc),'loc');
- const norm=x=>x.replace(/[’‘]/g,"'").toLowerCase();
- const brand=!fixed&&c[4]?brands.find(b=>b.enabled&&norm(b.title)===norm(c[4]))?.title:'';
- xlAssert(brand!==undefined,'brand');
- let b=integer(boxes),t=fixed?0:integer(c[5]),o=fixed?0:integer(c[6]),unit=fixed?'':c[7].replace('個','个'),size=fixed?0:integer(c[8]);
- if(!fixed&&c[8])xlAssert(size>0,'qty');
- if(size){xlAssert(!t,'qty');o+=b*size;b=0}
- xlAssert((o>0&&UNITS.includes(unit)&&unit!=='桶'||!o&&!unit)&&o<=MAX_QTY&&(b||t||o),'qty');
- return {area_id:area,series:brand,goods_name:name,goods_code:code,storage_location:loc,expiry_date:xlDate(expiry,mac),record_date:day,
- box_qty:b,bucket_qty:t,quantity:o||b||t,quantity_unit:o?unit:b?'箱':'桶',pack_size:size||null,note,photo_paths:[]};
-}
-const xlKey=r=>JSON.stringify([productKey(r),r.expiry_date]);
-async function xlId(r){
- const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['goods-xlsx',r.area_id,xlKey(r)]))));
- hash[6]=128|(hash[6]&15);hash[8]=128|(hash[8]&63);
- return [...hash.slice(0,16)].map((v,i)=>([4,6,8,10].includes(i)?'-':'')+v.toString(16).padStart(2,'0')).join('');
-}
-let xlSeq=0,xlReady=null;
-function xlLabels(){
- $('xlPanel').hidden=!authorized||!canAdd||!!editingId||!xlTemplates[area];
- for(const el of $('xlPanel').querySelectorAll('[data-xl]'))el.textContent=xt(el.dataset.xl);
- $('xlWarehouse').textContent=here()?.title||'';
- $('xlPack').hidden=cartonsOnly();
-}
-function xlReset(){
- xlSeq++;xlReady=null;$('xlFile').value='';$('xlResult').replaceChildren();$('xlMsg').textContent='';
- $('xlSave').disabled=true;$('xlClear').hidden=true;
-}
-$('xlClear').onclick=xlReset;
-$('xlTemplate').onclick=()=>{
- const t=xlTemplates[area];if(!t||!canAdd)return;
- const a=document.createElement('a');a.download=t.file;
- a.href='data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,'+t.b64;a.click()
-};
-async function xlCheck(items,warehouse){
- const existing=await allPages(()=>client.from('expiry_goods')
-  .select('id,goods_name,goods_code,storage_location,series,expiry_date').eq('area_id',warehouse).eq('handled',false).order('id'));
- const keys=new Set(existing.map(xlKey));
- const matches=items.filter(x=>keys.has(xlKey(x.r)));
- if(matches.length)throw Error(xt('row')+' '+matches.map(x=>x.n).join(', ')+' · '+xt('existing'));
-}
-$('xlFile').onchange=async e=>{
- const file=e.target.files[0];xlReset();if(!file||!authorized||!canAdd||editingId||mutating)return;
- const seq=xlSeq,warehouse=area,day=todayISO(),msg=$('xlMsg'),t=xlTemplates[warehouse];
- msg.textContent=tr('正在载入…');$('xlClear').hidden=false;
- try{
-  xlAssert(t&&/\.xlsx$/i.test(file.name)&&file.size<=5242880);
-  const {lines,mac}=await xlRead(await file.arrayBuffer(),t);if(seq!==xlSeq)return;
-  const items=[],errors=[],seen=new Map();
-  for(const [n,c] of lines){
-   try{
-    const r=xlPayload(c,mac,day),key=xlKey(r);
-    if(seen.has(key))throw Error(xt('dupe')+' ('+seen.get(key)+')');
-    seen.set(key,n);items.push({n,r});
-   }catch(err){errors.push(xt('row')+' '+n+' · '+err.message)}
-  }
-  if(errors.length)throw Error(errors.join('\n'));
-  await Promise.all(items.map(async x=>{x.r.id=await xlId(x.r)}));
-  if(seq!==xlSeq)return;
-  await xlCheck(items,warehouse);if(seq!==xlSeq)return;
-  const expired=items.filter(x=>x.r.expiry_date<day).length;
-  msg.textContent=[file.name,here().title,day,xt('row')+' × '+items.length,expired?xt('old')+' × '+expired:''].filter(Boolean).join('  ·  ');
-  $('xlResult').innerHTML='<table><thead><tr>'+['row','product','exp','lochead','amount','notes'].map(k=>'<th>'+he(xt(k))+'</th>').join('')+'</tr></thead><tbody>'+
-   items.map(({n,r})=>'<tr>'+[n,[r.series,r.goods_name,r.goods_code].filter(Boolean).join(' · '),r.expiry_date+(r.expiry_date<day?' ⚠ '+xt('old'):''),locationLabel(r.storage_location),quantityText(r),r.note].map(v=>'<td>'+he(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
-  xlReady={items,warehouse,seq,day};$('xlSave').disabled=false;
- }catch(err){if(seq===xlSeq)msg.textContent=xt('blocked')+'\n'+(err.message||xt('bad'))}
-};
-$('xlSave').onclick=async()=>{
- if(!xlReady||!authorized||!canAdd||editingId||mutating)return;
- const {items,warehouse,seq,day}=xlReady,uid=session.user.id;
- if(seq!==xlSeq||area!==warehouse)return;
- if(hasDraft()){alert(xt('draft'));return}
- if(!confirm(xt('save')+' · '+here().title+' · '+items.length+' · '+day+' ?'))return;
- const valid=()=>isCurrent(uid)&&seq===xlSeq&&area===warehouse;
- let sent=false;
- setBusy(true);$('xlSave').disabled=true;$('xlFile').disabled=$('xlClear').disabled=true;
- try{
-  await xlCheck(items,warehouse);if(!valid())return;
-  sent=true;
-  const {data,error}=await client.from('expiry_goods').insert(items.map(x=>x.r)).select('id');
-  if(!valid())return;if(error)throw error;
-  xlAssert(data?.length===items.length,'check');
-  xlReset();$('xlPanel').open=false;
-  $('brandFilter').value='all';$('filter').value='all';$('search').value='';selectedDate='';tab('records');
-  const ok=await loadRows();
-  if(isCurrent(uid)&&area===warehouse)notice('appMessage',ok?L('已将 {n} 个到期批次保存到云端。',{n:items.length}):L('货物已保存，但列表读取失败，请刷新。'),ok?'success':'error');
- }catch(err){
-  if(valid()){
-   xlReady=null;
-   $('xlMsg').textContent=(sent?xt('check'):xt('blocked'))+'\n'+(err.code==='23505'?xt('existing'):err.message||'');
-  }
- }finally{
-  if(isCurrent(uid)&&area===warehouse){setBusy(false);$('xlFile').disabled=$('xlClear').disabled=false}
- }
-};
-
 applyLanguage(language);
 initialize();
 </script>
