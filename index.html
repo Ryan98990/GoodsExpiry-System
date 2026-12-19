@@ -246,6 +246,10 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
 .deleted-item dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:12px;margin:12px 0 0}
 .deleted-item dt{font-size:12px;color:#bfd0e2}.deleted-item dd{margin:3px 0 0;color:#fff;white-space:pre-wrap}
 @media(max-width:820px){#records .stats.with-deleted{grid-template-columns:repeat(2,minmax(0,1fr))}#deletedTab{grid-column:1/-1}}
+#deletedPanel .purge-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#deletedPanel .purge-row h3{margin:0;overflow-wrap:anywhere}
+#deletedPanel .page-yes{background:#a82c40;border-color:#ff98a6;color:#fff}
+#purgeHint{color:#f9cf91}
 </style>
 </head>
 <body>
@@ -429,7 +433,11 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
     <button type="button" class="stat" id="deletedTab" data-filter="deleted" aria-pressed="false" hidden><span data-i18n="已删除">已删除</span><strong id="deletedCount">—</strong></button>
    </div>
    <section id="deletedPanel" class="card" hidden>
-    <div class="section-head"><div><h2 data-i18n="删除记录"></h2><p id="deletedSummary" class="sub" role="status"></p></div><button type="button" class="btn small" id="deletedRefresh" data-i18n="刷新"></button></div>
+    <div class="section-head purge-head"><div><h2 data-i18n="删除记录"></h2><p id="deletedSummary" class="sub" role="status"></p></div>
+     <div class="actions"><button type="button" class="btn small" id="deletedRefresh" data-i18n="刷新"></button>
+     <button type="button" class="btn small danger" id="purgeAll" disabled data-i18n="全部清空"></button></div></div>
+    <div class="notice" role="status" id="purgeResult" hidden></div>
+    <p class="sub" id="purgeHint" hidden data-i18n="清空前请先清除搜索词和日期筛选。"></p>
     <div class="whFlex"><input type="search" id="deletedQuery" data-i18n-placeholder="员工、货物或编号" data-i18n-aria-label="员工、货物或编号"><label><span data-i18n="删除时间"></span><input type="date" id="deletedDay"></label></div>
     <div id="deletedList"></div><button class="btn small" type="button" id="deletedMore" data-i18n="显示更多" hidden></button>
    </section>
@@ -2296,11 +2304,11 @@ Object.assign(translations,{
 });
 let pageChoice=null;
 function dismissChoice(){pageChoice?.finish(null)}
-function pageAsk(anchor,message,options=null){
+function pageAsk(anchor,message,options=null,confirmKey="确认操作"){
  dismissChoice();
  if(!anchor?.isConnected||!authorized||mutating||staffBusy)return Promise.resolve(null);
  const epoch=areaEpoch,uid=session.user.id;
- const host=anchor.closest('.goods-batch-main,.staff-row,.whLine,.warehouseTop,.form-actions')||anchor;
+ const host=anchor.closest('.goods-batch-main,.staff-row,.whLine,.warehouseTop,.form-actions,.purge-head,.purge-row')||anchor;
  const box=document.createElement('div');
  box.className='page-choice';box.setAttribute('role','group');box.setAttribute('aria-label',message);
  const text=document.createElement('strong');text.textContent=message;box.append(text);
@@ -2314,7 +2322,7 @@ function pageAsk(anchor,message,options=null){
   const b=document.createElement('button');b.type='button';b.className='btn small '+style;
   b.textContent=tr(key);box.append(b);return b
  }
- const back=makeButton('取消',''),ok=makeButton('确认操作','page-yes');
+ const back=makeButton('取消',''),ok=makeButton(confirmKey,'page-yes');
  host.after(box);
  return new Promise(resolve=>{
   const current={box,finish(value){
@@ -2383,9 +2391,10 @@ function deletedView(on){
  $('livePanel').hidden=active;
  $('deletedTab').setAttribute('aria-pressed',String(active));
  renderStats();
- if(active)readDeleted(true)
+ if(active){notice('purgeResult');readDeleted(true)}
 }
 function clearDeleted(){
+ notice('purgeResult');
  deletedSeq++;deletedRows=[];deletedState='';
  $('deletedList').replaceChildren();$('deletedQuery').value='';$('deletedDay').value='';
  $('deletedCount').textContent='—';$('deletedPanel').hidden=true;$('livePanel').hidden=false;
@@ -2429,9 +2438,9 @@ function paintDeleted(){
  $('deletedList').innerHTML=matches.slice(0,deletedLimit).map(x=>{
   const r=x.previous||{};
   const info=[['删除时间',timeMY(x.at)],['删除人',x.actor||'—'],['到期日期',r.expiry_date],['存放位置',locationLabel(r.storage_location)],['删除前数量',r.quantity==null?'—':quantityText(r)],['记录日期',r.record_date],['处理时间',r.returned_at&&timeMY(r.returned_at)],['退货记录',r.return_note],['备注',r.note]];
-  return '<article class="deleted-item"><h3>'+he([r.series,r.goods_name||x.subject,r.goods_code].filter(Boolean).join(' · '))+'</h3><dl>'+
+  return '<article class="deleted-item"><div class="purge-row"><h3>'+he([r.series,r.goods_name||x.subject,r.goods_code].filter(Boolean).join(' · '))+'</h3><button type="button" class="btn small danger" data-purge-id="'+he(x.id)+'">'+T('永久删除')+'</button></div><dl>'+
     info.filter(([,v])=>v).map(([k,v])=>'<div><dt>'+T(k)+'</dt><dd>'+he(v)+'</dd></div>').join('')+'</dl></article>'
- }).join('')||(deletedState?'':'<p class="sub">'+T('无符合条件的删除记录。')+'</p>')
+ }).join('')||(deletedState?'':'<p class="sub">'+T('无符合条件的删除记录。')+'</p>');purgeControls()
 }
 $('deletedTab').onclick=()=>deletedView(true);
 $('deletedRefresh').onclick=()=>readDeleted(true);
@@ -2460,6 +2469,66 @@ async function removeHandled(button){
   if(valid())notice('appMessage',err.message==='Return archived'?L('请先在 Supabase 执行 handled-delete.sql。'):L('操作失败：{detail}',{detail:errorDetail(err)}),'error')
  }finally{if(valid()){setBusy(false);$('bookRefresh').disabled=false}}
 }
+
+Object.assign(translations,{
+ '永久删除':{en:'Delete permanently',ms:'Padam kekal'},
+ '全部清空':{en:'Clear all',ms:'Kosongkan semua'},
+ '清空前请先清除搜索词和日期筛选。':{en:'Reset search and date filters before clearing all.',ms:'Kosongkan carian dan tarikh sebelum memadam semua.'},
+ '同时移除操作记录中的对应删除事件，无法撤销。':{en:'The matching deletion events will also be removed from the activity log. This cannot be undone.',ms:'Peristiwa pemadaman yang berkaitan turut dipadam daripada log aktiviti. Tindakan ini tidak boleh dibatalkan.'},
+ '已永久删除 {n} 条记录。':{en:'Permanently deleted {n} records.',ms:'{n} rekod telah dipadam secara kekal.'},
+ '请先在 Supabase 执行 purge-deleted.sql。':{en:'Run purge-deleted.sql in Supabase first.',ms:'Jalankan purge-deleted.sql dalam Supabase dahulu.'},
+ '删除列表已变动，请刷新核对。':{en:'The list changed. Refresh and check again.',ms:'Senarai berubah. Muat semula dan semak.'},
+ '无法确认结果，请刷新核对。':{en:'Result uncertain. Refresh and verify.',ms:'Keputusan tidak pasti. Muat semula dan semak.'}
+});
+function purgeFiltered(){return !!($('deletedQuery').value.trim()||$('deletedDay').value)}
+function purgeControls(){
+ const filtered=purgeFiltered();
+ $('purgeAll').disabled=mutating||!canAdmin||!authorized||!!deletedState||!deletedRows.length||filtered;
+ $('purgeHint').hidden=!filtered;
+ for(const k of ['deletedQuery','deletedDay','deletedRefresh','deletedMore'])$(k).disabled=mutating;
+ $('deletedList').querySelectorAll('[data-purge-id]').forEach(b=>b.disabled=mutating||!canAdmin)
+}
+async function purgeDeleted(button,all){
+ if(!authorized||!canAdmin||!area||mutating||deletedState||$('deletedPanel').hidden||all&&purgeFiltered())return;
+ const warehouse=area,uid=session.user.id,epoch=areaEpoch,seq=deletedSeq;
+ const valid=()=>isCurrent(uid)&&canAdmin&&areaEpoch===epoch&&area===warehouse;
+ const items=all?deletedRows.slice():deletedRows.filter(x=>String(x.id)===button.dataset.purgeId);
+ if(!items.length||(!all&&items.length!==1))return;
+ const ids=items.map(x=>x.id);
+ if(ids.some(id=>!Number.isSafeInteger(id))||new Set(ids).size!==ids.length){
+  notice('purgeResult',L('删除列表已变动，请刷新核对。'),'error');return
+ }
+ const first=items[0],r=first.previous||{};
+ const title=[here()?.title,tr(all?'全部清空':'永久删除'),tr('{n} 条货物记录',{n:items.length})].join(' · ');
+ const detail=all?'':[r.goods_name||first.subject,r.goods_code,r.expiry_date,locationLabel(r.storage_location),timeMY(first.at)].filter(Boolean).join(' · ');
+ const warning=tr('同时移除操作记录中的对应删除事件，无法撤销。');
+ notice('purgeResult');
+ if(!await pageAsk(button,[title,detail,warning].filter(Boolean).join('\n'),null,'永久删除'))return;
+ if(!valid()||mutating||seq!==deletedSeq||$('deletedPanel').hidden||all&&purgeFiltered())return;
+ setBusy(true);purgeControls();
+ try{
+  const {data,error}=await client.rpc('purge_expiry_deletions',{p_area:warehouse,p_ids:ids});
+  if(!valid())return;
+  if(error)throw error;
+  if(data!==ids.length)throw Error('Unexpected count');
+  logs=[];$('logList').replaceChildren();
+  notice('purgeResult',L('已永久删除 {n} 条记录。',{n:data}),'success');
+ }catch(err){
+  if(!valid())return;
+  const reason=err.code==='PGRST202'||err.code==='42883'?'请先在 Supabase 执行 purge-deleted.sql。':err.code==='P0002'?'删除列表已变动，请刷新核对。':'无法确认结果，请刷新核对。';
+  notice('purgeResult',L(reason),'error')
+ }finally{
+  if(valid()){
+   deletedRows=[];$('deletedList').replaceChildren();$('deletedCount').textContent='—';
+   setBusy(false);purgeControls();await readDeleted(!$('deletedPanel').hidden);
+  }
+ }
+}
+$('purgeAll').onclick=e=>purgeDeleted(e.currentTarget,true);
+$('deletedList').onclick=e=>{
+ const button=e.target.closest('[data-purge-id]');
+ if(button)purgeDeleted(button,false)
+};
 
 applyLanguage(language);
 initialize();
