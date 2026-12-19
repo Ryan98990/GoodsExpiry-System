@@ -268,9 +268,16 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
   <div class="field"><label for="email" data-i18n="用户名或邮箱">用户名或邮箱</label><input id="email" type="text" autocomplete="username" placeholder="Username / Email" required></div>
    <div class="field"><label for="password" data-i18n="密码">密码</label><div class="password-field"><input id="password" type="password" autocomplete="current-password" required><button type="button" class="password-toggle" id="togglePassword" aria-controls="password" aria-pressed="false" aria-label="显示密码" data-i18n-aria-label="显示密码" data-i18n="显示">显示</button></div></div>
    <button type="submit" class="btn primary block" data-i18n="登录">登录</button>
-   <button type="button" class="link" id="forgot" data-i18n="忘记密码 / 设置密码">忘记密码 / 设置密码</button>
+   <button type="button" class="btn block" style="margin-top:12px" id="joinOpen" data-i18n="申请账号">申请账号</button>
+<button type="button" class="link" id="forgot" data-i18n="忘记密码 / 设置密码">忘记密码 / 设置密码</button>
   </form>
-  <form id="recoveryForm" hidden>
+  <form id="joinForm" hidden>
+<div class="field"><label for="joinName" data-i18n="员工姓名"></label><input id="joinName" autocomplete="name" required maxlength="100"></div>
+<div class="field"><label for="joinUser" data-i18n="用户名（3–32 位英文字母、数字或下划线）"></label><input id="joinUser" autocomplete="username" pattern="[A-Za-z0-9_]{3,32}" maxlength="32" required></div>
+<div class="field"><label for="joinEmail" data-i18n="常用邮箱"></label><input type="email" id="joinEmail" autocomplete="email" required maxlength="254"></div>
+<button class="btn primary block" data-i18n="提交申请"></button><button id="joinBack" type="button" class="link" data-i18n="返回登录"></button>
+</form>
+<form id="recoveryForm" hidden>
    <div class="field"><label for="recoveryEmail" data-i18n="授权邮箱">授权邮箱</label><input id="recoveryEmail" type="email" autocomplete="email" required></div>
    <button type="submit" class="btn primary block" data-i18n="发送密码重设邮件">发送密码重设邮件</button><button type="button" class="link back-login" data-i18n="返回登录">返回登录</button>
   </form>
@@ -287,7 +294,7 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
 <nav class="tabs" aria-label="主要分页" data-i18n-aria-label="主要分页"><button type="button" class="tab active" data-tab="records" aria-selected="true" data-i18n="查看日期与记录">查看日期与记录</button><button type="button" class="tab" data-tab="book" aria-selected="false"><span data-i18n="退货簿">退货簿</span> <span id="bookCount"></span></button><button type="button" class="tab" data-tab="entry" hidden aria-selected="false" data-i18n="＋ 记录到期货物">＋ 记录到期货物</button><button type="button" class="tab" data-tab="staff" hidden aria-selected="false" data-i18n="员工管理">员工管理</button><button type="button" class="tab" data-tab="inventory" data-i18n="库存盘点" hidden>库存盘点</button><button type="button" class="tab" data-tab="brands" data-i18n="分类管理" hidden>分类管理</button><button type="button" class="tab" data-tab="audit" data-i18n="操作记录" hidden>操作记录</button><button type="button" class="tab" data-tab="stockManagement" aria-selected="false" data-i18n="📦 库存管理">
 📦 库存管理
 </button></nav>
-  <div id="appMessage" class="notice" role="status" hidden></div>
+  <button id="joinBadge" class="btn" style="margin-bottom:14px" hidden data-join="badge"></button><div id="appMessage" class="notice" role="status" hidden></div>
 <section class="card" id="whHome" hidden>
 <div class="section-head"><h2 data-i18n="选择管理区域"></h2><button class="btn small" id="refreshHome" data-i18n="刷新"></button></div>
 <div id="tiles"></div>
@@ -467,7 +474,8 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
   <section id="staff" hidden>
    <div class="card">
     <div class="staff-head"><h2 data-i18n="员工管理">员工管理</h2><div class="actions"><button type="button" class="btn small" id="staffRefresh" data-i18n="刷新">刷新</button><button type="button" class="btn primary" id="staffAdd" data-i18n="添加员工">添加员工</button></div></div>
-    <div id="staffMessage" class="notice" role="status" hidden></div>
+    <div class="staff-card"><h3><span data-i18n="待审核申请"></span> · <span id="joinCount"></span></h3><p class="sub" data-i18n="新员工默认没有区域或操作权限。接受后可在下方分配并保存。"></p><div id="joinList"></div></div>
+<div id="staffMessage" class="notice" role="status" hidden></div>
     <div id="staffFormPanel" class="staff-card" hidden>
      <h3 id="staffFormTitle" data-i18n="添加员工">添加员工</h3>
      <form id="staffForm" autocomplete="off">
@@ -565,7 +573,7 @@ async function enterArea(value,force=false){
  $('whHome').hidden=false;document.querySelector('.tabs').hidden=true;tab('whHome');notice('appMessage');
  try{
   const next=await rpc('wh_home_data');if(id!==areaEpoch)return;
-  areas=next;area=areas.some(a=>a.id===value)?value:'';areaMenu();if(!area)return;
+  areas=next;joinBadge();area=areas.some(a=>a.id===value)?value:'';areaMenu();if(!area)return;
   await readBrands();if(id!==areaEpoch)return;
   configureReceiving();resetForm();document.querySelector('.tabs').hidden=false;tab('records');await loadRows()
  }catch(e){if(id===areaEpoch){area='';areaMenu();problem(e)}}
@@ -957,7 +965,7 @@ const noticeMessages=new Map();
 function localizedError(key,params={}){const error=new Error(tr(key,params));error.localMessage=L(key,params);return error}
 function errorDetail(error){if(error?.code==='invalid_credentials'||String(error?.message||'').toLowerCase()==='invalid login credentials')return L('邮箱或密码不正确。');return error?.localMessage||error?.message||L('请检查网络或数据表设置。')}
 function setDenied(message){deniedMessage=message;$('deniedText').textContent=resolveText(message)}
-function renderAuthLabels(){const mode=authMode;$('authTitle').textContent=tr(mode==='reset'?'重设密码':mode==='new'?'设置新密码':'员工登录');$('authDescription').textContent=tr(mode==='reset'?'密码重设邮件将发送至授权邮箱。':mode==='new'?'设置你在系统中使用的密码。':'请使用已授权的用户名或邮箱及密码。')}
+function renderAuthLabels(){const mode=authMode;$('joinForm').hidden=mode!=='apply';if(mode==='apply'){$('authTitle').textContent=tr('申请账号');$('authDescription').textContent=tr('获批后会收到设置密码邮件，无需填写密码。');return}$('authTitle').textContent=tr(mode==='reset'?'重设密码':mode==='new'?'设置新密码':'员工登录');$('authDescription').textContent=tr(mode==='reset'?'密码重设邮件将发送至授权邮箱。':mode==='new'?'设置你在系统中使用的密码。':'请使用已授权的用户名或邮箱及密码。')}
 function refreshSeriesHint(){
  const hint=$('goodsRows').querySelector('.seriesHint');
  if(hint&&seriesEdit)hint.textContent=tr('更改系列将同步这件商品的全部 {n} 个未处理批次。',{n:seriesEdit.count})
@@ -987,7 +995,7 @@ function applyLanguage(next){
  translatedNodes();stockLabels();if(area&&!$('stockManagement').hidden&&!$('stockOverview').hidden)loadStockOverview();applyRoleUI();renderAuthLabels();setPasswordVisibility($('password').type==='text');renderFormLabels();render();renderStaffList();updateBatchUI();for(const lot of photoDrafts.keys())renderPhotoForm(lot);
  for(const [id,{message,type}] of noticeMessages)paintNotice(id,message,type);
  $('deniedText').textContent=resolveText(deniedMessage);
- if(authorized){areaMenu();if(!$('brands').hidden)paintBrands();if(!$('inventory').hidden){showCounts();paintHistory()}if(!$('audit').hidden)paintLog()}
+ if(authorized){joinBadge();if(canAdmin&&!$('staff').hidden)loadJoins();areaMenu();if(!$('brands').hidden)paintBrands();if(!$('inventory').hidden){showCounts();paintHistory()}if(!$('audit').hidden)paintLog()}
 }
 
 const dateFormatter = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuching',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -1819,6 +1827,103 @@ async function checkAccess(nextSession){
 }
 const STAFF_PERMISSION_KEYS=['add','edit','delete','handle','export'];
 const STAFF_PERMISSION_LABELS={add:'允许新增货物',edit:'允许编辑货物',delete:'允许删除货物',handle:'允许标记已处理',export:'允许导出 CSV'};
+Object.assign(translations,{"申请账号": {"en": "Request access", "ms": "Mohon akaun"}, "获批后会收到设置密码邮件，无需填写密码。": {"en": "Once approved, check your email to set a password. No password is needed now.", "ms": "Selepas diluluskan, semak e-mel untuk menetapkan kata laluan. Kata laluan belum diperlukan."}, "员工姓名": {"en": "Full name", "ms": "Nama penuh"}, "用户名（3–32 位英文字母、数字或下划线）": {"en": "Username (3–32 letters A–Z, digits or underscores)", "ms": "Nama pengguna (3–32 huruf A–Z, angka atau garis bawah)"}, "常用邮箱": {"en": "Email address", "ms": "Alamat e-mel"}, "提交申请": {"en": "Submit request", "ms": "Hantar permohonan"}, "待审核申请": {"en": "Pending requests", "ms": "Permohonan menunggu"}, "申请已提交。新账号获批后，请查收设置密码邮件。已有账号请直接登录。": {"en": "Submitted. If approved, check your email to set a password. Existing users can sign in.", "ms": "Permohonan dihantar. Selepas diluluskan, semak e-mel untuk menetapkan kata laluan. Pengguna sedia ada boleh log masuk."}, "提交失败，请检查资料或稍后重试。": {"en": "Check your details or try again later.", "ms": "Semak butiran atau cuba lagi kemudian."}, "接受": {"en": "Accept", "ms": "Terima"}, "拒绝": {"en": "Reject", "ms": "Tolak"}, "读取失败，请刷新": {"en": "Unable to load. Refresh to retry.", "ms": "Gagal memuatkan. Sila muat semula."}, "请先保存或取消当前编辑。": {"en": "Save or cancel your edits first.", "ms": "Simpan atau batalkan suntingan dahulu."}, "确认接受？请核实邮箱。接受后再分配区域和权限。": {"en": "Verify the email before accepting. Assign areas and permissions afterwards.", "ms": "Sahkan e-mel sebelum menerima. Tetapkan kawasan dan kebenaran selepas itu."}, "确认拒绝申请？": {"en": "Reject this request?", "ms": "Tolak permohonan ini?"}, "审核未完成，请刷新并检查员工列表后重试。": {"en": "Review incomplete. Refresh and check staff before retrying.", "ms": "Semakan belum selesai. Muat semula dan semak senarai pekerja sebelum mencuba lagi."}, "已拒绝申请。": {"en": "Request rejected.", "ms": "Permohonan ditolak."}, "已接受，但邮件发送失败。请检查 SMTP，再让员工点击「忘记密码 / 设置密码」。": {"en": "Accepted. Email failed. Check SMTP and ask the employee to use Forgot / Set password.", "ms": "Diterima. E-mel gagal dihantar. Semak SMTP dan minta pekerja memilih Lupa / Tetapkan kata laluan."}, "已接受，已请求发送设置密码邮件。请提醒员工查收。": {"en": "Accepted. Password email requested. Ask the employee to check their inbox.", "ms": "Diterima. E-mel kata laluan diminta. Minta pekerja menyemak e-mel."}, "用户名已使用。请拒绝后让员工换名申请。": {"en": "Username taken. Reject and ask for a different username.", "ms": "Nama pengguna telah digunakan. Tolak dan minta nama pengguna lain."}, "已有账号或权限记录，请在员工管理核实。未自动启用。": {"en": "Existing account or permissions. Check staff manually. No automatic activation.", "ms": "Akaun atau kebenaran sedia ada. Semak pekerja. Tiada pengaktifan automatik."}, "新员工默认没有区域或操作权限。接受后可在下方分配并保存。": {"en": "New staff have no areas or action permissions. Assign and save below after approval.", "ms": "Pekerja baharu belum diberi kawasan atau kebenaran tindakan. Tetapkan dan simpan di bawah selepas kelulusan."}});
+let joinSeq=0,joinBusy=false;
+$('joinOpen').onclick=()=>{ $('password').value='';authView('apply') };
+$('joinBack').onclick=()=>authView('login');
+$('joinForm').onsubmit=async e=>{
+ e.preventDefault();
+ const f=e.currentTarget;
+ if(f.dataset.busy)return;
+ f.dataset.busy='1';authBusy(f,true);notice('authMessage');
+ try{
+  const {error}=await client.rpc('expiry_apply',{p_email:$('joinEmail').value.trim(),p_name:$('joinName').value.trim(),p_username:$('joinUser').value.trim()});
+  if(error)throw error;
+  $('email').value=$('joinEmail').value.trim();f.reset();authView('login');
+  notice('authMessage',L('申请已提交。新账号获批后，请查收设置密码邮件。已有账号请直接登录。'),'success');
+ }catch{notice('authMessage',L('提交失败，请检查资料或稍后重试。'),'error')}
+ finally{delete f.dataset.busy;authBusy(f,false)}
+};
+async function loadJoins(){
+ if(!authorized||!canAdmin||joinBusy)return;
+ const seq=++joinSeq,uid=session.user.id,list=$('joinList');
+ const active=()=>seq===joinSeq&&isCurrent(uid)&&canAdmin;
+ list.replaceChildren();$('joinCount').textContent='…';
+ try{
+  const {data,error}=await client.rpc('expiry_applications');
+  if(!active())return;
+  if(error||!Array.isArray(data))throw Error();
+  $('joinCount').textContent=data.length===100?'100+':String(data.length);
+  for(const r of data){
+   const row=document.createElement('div');row.className='staff-row';
+   row.innerHTML='<div style="overflow-wrap:anywhere;min-width:0"><strong>'+he(r.full_name)+' · '+he(r.username)+'</strong><br>'+he(r.email)+'<br><small>'+he(timeMY(r.submitted))+'</small></div><div class="actions"><button class="btn primary">'+T('接受')+'</button><button class="btn">'+T('拒绝')+'</button></div>';
+   const [yes,no]=row.querySelectorAll('button');
+   yes.onclick=()=>reviewJoin(r,yes,true,seq);
+   no.onclick=()=>reviewJoin(r,no,false,seq);
+   list.append(row);
+  }
+ }catch{if(active())$('joinCount').textContent=tr('读取失败，请刷新')}
+}
+async function reviewJoin(r,btn,accept,seq){
+ const uid=session?.user?.id,active=()=>isCurrent(uid)&&canAdmin&&seq===joinSeq;
+ if(!active()||joinBusy||staffBusy)return;
+ if(!$('staffFormPanel').hidden){notice('staffMessage',L('请先保存或取消当前编辑。'),'error');return}
+ if(!await pageAsk(btn,tr(accept?'确认接受？请核实邮箱。接受后再分配区域和权限。':'确认拒绝申请？')+' '+r.email,null,accept?'接受':'拒绝')||!active()||joinBusy)return;
+ const decide=async action=>{
+  if(!active())throw Error();
+  const {data,error}=await client.rpc('expiry_review',{p_id:r.id,p_email:r.email,p_action:action});
+  if(error)throw error;
+  if(data==='taken'||data==='existing')throw Error(data);
+  return data;
+ };
+ joinBusy=true;setStaffFormBusy(true);renderStaffList();notice('staffMessage');
+ let approved=false,message='审核未完成，请刷新并检查员工列表后重试。',type='error';
+ try{
+  if(!accept){
+   if(await decide('reject')!=='rejected')throw Error();
+   message='已拒绝申请。';type='success';
+  }else{
+   const action=await decide('start');
+   if(action==='create'&&active()){
+    const password='Aa7!'+Array.from(crypto.getRandomValues(new Uint8Array(24)),v=>v.toString(16).padStart(2,'0')).join('');
+    const {data,error}=await client.functions.invoke('expiry-staff-create',{body:{email:r.email,password,enabled:false,add:false,edit:false,delete:false,handle:false,export:false}});
+    if(error||data?.ok!==true)throw Error();
+   }else if(action!=='resume')throw Error();
+   if(await decide('finish')!=='approved')throw Error();
+   approved=true;message='已接受，但邮件发送失败。请检查 SMTP，再让员工点击「忘记密码 / 设置密码」。';
+   const {error}=await client.auth.resetPasswordForEmail(r.email,{redirectTo:location.origin+location.pathname});
+   if(!error){message='已接受，已请求发送设置密码邮件。请提醒员工查收。';type='success'}
+  }
+ }catch(e){
+  if(e.message==='taken')message='用户名已使用。请拒绝后让员工换名申请。';
+  if(e.message==='existing')message='已有账号或权限记录，请在员工管理核实。未自动启用。';
+ }finally{
+  joinBusy=false;
+  if(active()){
+   setStaffFormBusy(false);notice('staffMessage',L(message),type);
+   const loaded=await loadStaff();
+   if(approved&&loaded&&isCurrent(uid)&&canAdmin&&!$('staff').hidden&&$('staffFormPanel').hidden){
+    const member=staffRows.find(m=>m.email===r.email);
+    if(member&&!member.admin){openStaffForm(member);notice('staffMessage',L(message),type);$('staffMessage').scrollIntoView({block:'nearest'})}
+   }
+  }else if(authorized&&canAdmin){setStaffFormBusy(false);loadStaff()}
+ }
+}
+
+let joinPoll=0;
+async function joinBadge(){
+ const b=$('joinBadge'),serial=++joinPoll;
+ b.hidden=!authorized||!canAdmin;
+ if(b.hidden)return;
+ const uid=session.user.id;
+ try{
+  const n=await rpc('expiry_join_count',{});
+  if(serial===joinPoll&&canAdmin&&isCurrent(uid))b.textContent=tr('待审核申请')+' · '+n;
+ }catch{if(serial===joinPoll)b.textContent=tr('待审核申请')+' · '+tr('读取失败，请刷新')}
+}
+$('joinBadge').onclick=()=>{if(canAdmin&&authorized&&!mutating&&!staffBusy)tab('staff')};
+setInterval(()=>{if(canAdmin&&authorized&&!document.hidden)joinBadge()},60000);
+
 let staffRows=[],staffLoading=false,staffBusy=false,staffRequest=0,editingStaffEmail=null;
 function setStaffFormBusy(value){
  staffBusy=value;
@@ -1826,6 +1931,7 @@ function setStaffFormBusy(value){
  $('staffRefresh').disabled=value||staffLoading;$('staffAdd').disabled=value;
 }
 function resetStaffView(){
+ joinSeq++;joinPoll++;$('joinBadge').hidden=true;$('joinBadge').textContent='';$('joinList').replaceChildren();$('joinCount').textContent='';
  staffRequest++;staffRows=[];staffLoading=false;editingStaffEmail=null;
  $('staffForm').reset();$('staffFormPanel').hidden=true;$('staffList').replaceChildren();setStaffFormBusy(false);notice('staffMessage');
 }
@@ -1897,7 +2003,7 @@ function renderStaffList(){
 }
 async function loadStaff(){
  if(!canAdmin||!authorized||staffBusy)return false;
- const req=++staffRequest,userId=session.user.id;staffLoading=true;$('staffRefresh').disabled=true;renderStaffList();
+ loadJoins();joinBadge();const req=++staffRequest,userId=session.user.id;staffLoading=true;$('staffRefresh').disabled=true;renderStaffList();
  try{
   const {data,error}=await client.rpc('list_expiry_staff');
   if(error)throw error;if(!Array.isArray(data))throw Error('Invalid staff list');
