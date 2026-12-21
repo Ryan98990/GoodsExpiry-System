@@ -117,7 +117,7 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
 .staff-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .staff-form-grid .field{min-width:0}.staff-form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap}
 @media(max-width:650px){.tabs.admin-tabs{grid-template-columns:1fr}.staff-permissions,.staff-form-grid{grid-template-columns:1fr}.staff-row{align-items:flex-start}.staff-head{align-items:flex-start}}
-.packing{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.brandFilter{max-width:280px;margin:12px 0}.cartons{margin-bottom:10px}.cartons small,details.stocklog{color:var(--muted);font-size:13px}.stocklog{margin-top:10px}.stocklog summary{cursor:pointer}.stocklog p{margin:6px 0}.stockOut{background:#24534f!important;color:#c3fff2!important}#stockDialog{width:min(430px,94vw);padding:22px;border:1px solid #536c80;border-radius:15px;background:#192736;color:#e5eef7}#stockDialog::backdrop{background:#050b14b8}#stockDialog label{display:block;margin:10px 0}#stockDialog output{display:block;margin:16px 0;color:#91e5ce;font-weight:700}.goods-batch-main .actions{flex-wrap:wrap}@media(max-width:980px){.goods-batch-main{grid-template-columns:1fr 1fr}.goods-batch-main .actions{grid-column:1/-1;justify-content:start}}
+.packing{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.brandFilter{max-width:280px;margin:12px 0}.cartons{margin-bottom:10px}.cartons small,details.stocklog{color:var(--muted);font-size:13px}.stocklog{margin-top:10px}.stocklog summary{cursor:pointer}.stocklog p{margin:6px 0}.out-event{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:10px 0;border-top:1px solid #ffffff20;padding-top:10px}.out-event strong{color:#92dec7}.out-event .page-choice{width:100%}.out-event button,.actions [data-batch-op]{min-height:42px}.stockOut{background:#24534f!important;color:#c3fff2!important}#stockDialog{width:min(430px,94vw);padding:22px;border:1px solid #536c80;border-radius:15px;background:#192736;color:#e5eef7}#stockDialog::backdrop{background:#050b14b8}#stockDialog label{display:block;margin:10px 0}#stockDialog output{display:block;margin:16px 0;color:#91e5ce;font-weight:700}.goods-batch-main .actions{flex-wrap:wrap}@media(max-width:980px){.goods-batch-main{grid-template-columns:1fr 1fr}.goods-batch-main .actions{grid-column:1/-1;justify-content:start}}
 #app .tabs{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
 #seriesDialog{width:min(460px,94vw);padding:22px;background:#192736;color:#edf5ff;border:1px solid #536c80;border-radius:16px}
 .goods-group-sub{align-items:center}.goods-group-sub .classify{background:#21536a;border:1px solid #6baaba;color:#effaff;padding:4px 13px;min-height:32px}
@@ -832,11 +832,11 @@ $('receivingSeries').onchange=loadReceivingGoodsSuggestions;
 });
 let rankedRows=null,rankedDay=null,ranking;
 function rankLabel(r){
- if(!r.quantity||r.handled||r.expiry_date<displayedDay)return '';
+ if(r.manual_return||!r.quantity||r.handled||r.expiry_date<displayedDay)return '';
  if(rankedRows!==rows||rankedDay!==displayedDay){
   rankedRows=rows;rankedDay=displayedDay;ranking=new Map();
   for(const x of rows){
-   if(x.handled||!x.quantity||x.expiry_date<displayedDay)continue;
+   if(x.manual_return||x.handled||!x.quantity||x.expiry_date<displayedDay)continue;
    const k=productKey(x);if(!ranking.has(k))ranking.set(k,new Set());ranking.get(k).add(x.expiry_date)
   }
   for(const [k,v] of ranking)ranking.set(k,[...v].sort())
@@ -1123,11 +1123,57 @@ function packLabel(q,s,u){
  const b=Math.floor(q/s),l=q%s;
  return b+' '+unitLabel('箱',b)+(l?' + '+l+' '+unitLabel(u,l):'')+' ('+q+' '+unitLabel(u,q)+')';
 }
+Object.assign(translations,{
+ '撤销出库':{en:'Undo stock out',ms:'Batalkan pengeluaran'},
+ '已撤销':{en:'Reversed',ms:'Dibatalkan'},
+ '加入退货簿':{en:'Add to returns',ms:'Masukkan ke buku pulangan'},
+ '移出退货簿':{en:'Remove from returns',ms:'Keluarkan daripada buku pulangan'},
+ '待退货':{en:'Return pending',ms:'Menunggu pemulangan'},
+ '仅加入待处理列表，库存数量不变。':{en:'Queue for return without changing the stock quantity.',ms:'Masukkan ke senarai menunggu tanpa mengubah kuantiti stok.'},
+ '恢复正常出库，库存数量不变。':{en:'Allow stock out again. Quantity stays unchanged.',ms:'Benarkan pengeluaran semula tanpa mengubah kuantiti.'},
+ '加回 {qty}，并从每周出库合计中扣除。':{en:'Restore {qty} and remove it from the weekly outflow total.',ms:'Pulihkan {qty} dan tolak daripada jumlah pengeluaran mingguan.'},
+ '出库已撤销，库存已恢复。':{en:'Stock out reversed. Stock restored.',ms:'Pengeluaran dibatalkan. Stok dipulihkan.'},
+ '已加入退货簿，等待处理。':{en:'Added to pending returns.',ms:'Ditambah ke senarai menunggu pemulangan.'},
+ '已移出退货簿。':{en:'Removed from pending returns.',ms:'Dikeluarkan daripada senarai menunggu.'},
+ '请先处理待审核的盘点。':{en:'Resolve the pending stocktake first.',ms:'Selesaikan semakan stok dahulu.'},
+ '盘点、库存变更或记录不匹配，无法安全撤销。':{en:'Stocktake, stock change or unmatched history prevents reversal.',ms:'Semakan stok, perubahan stok atau rekod tidak sepadan menghalang pembatalan.'}
+});
+function pendingBook(r){return status(r)==='expired'||(r.manual_return&&!r.handled&&r.quantity>0)}
+function batchButton(r,action,key,at=''){
+ return '<button type="button" class="btn small" data-batch-op="'+action+'" data-id="'+he(r.id)+'" data-event="'+he(at)+'">'+T(key)+'</button>';
+}
+async function changeBatch(btn){
+ if(!authorized||mutating||loading)return;
+ const r=rows.find(v=>v.id===btn.dataset.id),a=btn.dataset.batchOp,undo=a==='undo',queue=a==='queue';
+ if(!r||r.handled||r.area_id!==area||!(undo?canAdmin:canHandle))return;
+ const uid=session.user.id,info=[r.goods_name,dateLabel(r.expiry_date),locationLabel(r.storage_location),quantityText(r)];
+ if(undo){
+  const x=r.stock_history.find(v=>v.at===btn.dataset.event&&!v.undone_at);
+  if(!x||r.manual_return)return;
+  const n=x.before-x.after;
+  info.push(timeMY(x.at),tr('加回 {qty}，并从每周出库合计中扣除。',{qty:x.size?packLabel(n,x.size,x.unit):n+' '+unitLabel(x.unit,n)}));
+ }else info.push(tr(queue?'仅加入待处理列表，库存数量不变。':'恢复正常出库，库存数量不变。'));
+ if(!await pageAsk(btn,info.join(' · '),null,undo?'撤销出库':queue?'加入退货簿':'移出退货簿'))return;
+ if(!isCurrent(uid)||r.area_id!==area||mutating)return;
+ setBusy(true);notice('appMessage');
+ try{
+  const {data,error}=await client.rpc('wh_batch_action',{p_id:r.id,p_expected:r.updated_at,p_action:a,p_at:undo?btn.dataset.event:null});
+  if(!isCurrent(uid))return;
+  if(error)throw error;
+  if(!await loadRows()||!isCurrent(uid))return;
+  if(!data){notice('appMessage',L('记录已被其他员工修改，请刷新后再试。'),'error');return}
+  if(undo)dispatchClear();
+  notice('appMessage',L(undo?'出库已撤销，库存已恢复。':queue?'已加入退货簿，等待处理。':'已移出退货簿。'),'success');
+ }catch(err){
+  if(isCurrent(uid))notice('appMessage',err.message==='Pending stocktake'?L('请先处理待审核的盘点。'):err.message==='Unsafe reversal'?L('盘点、库存变更或记录不匹配，无法安全撤销。'):L('操作失败：{detail}',{detail:errorDetail(err)}),'error')
+ }finally{if(isCurrent(uid)){setBusy(false);$('bookRefresh').disabled=false}}
+}
 function stockLog(r){
  if(!r.stock_history?.length)return '';
  return '<details class="stocklog"><summary>'+escapeHtml(tr('出库记录'))+' ('+r.stock_history.length+')</summary>'+r.stock_history.slice().reverse().map(x=>{
  const label=n=>x.size?packLabel(n,x.size,x.unit):n+' '+unitLabel(x.unit,n);
- return '<p>'+escapeHtml(new Date(x.at).toLocaleString('en-GB',{timeZone:'Asia/Kuching',hour12:false})+' · '+label(x.before)+' − '+label(x.before-x.after)+' → '+label(x.after))+'</p>';
+ const control=x.undone_at?'<strong> ↩ '+T('已撤销')+' · '+he(timeMY(x.undone_at))+'</strong>':canAdmin&&!r.handled&&!r.manual_return?batchButton(r,'undo','撤销出库',x.at):'';
+ return '<div class="out-event"><span>'+escapeHtml(new Date(x.at).toLocaleString('en-GB',{timeZone:'Asia/Kuching',hour12:false})+' · '+label(x.before)+' − '+label(x.before-x.after)+' → '+label(x.after))+'</span>'+control+'</div>';
  }).join('')+'</details>';
 }
 function stockChange(r,nums){
@@ -1144,7 +1190,7 @@ function stockChange(r,nums){
 }
 let stockRow=null;
 async function openStock(r,button){
- if(!canAdmin||mutating||r.handled||!r.quantity||daysLeft(r.expiry_date)<0)return;
+ if(!canAdmin||mutating||r.manual_return||r.handled||!r.quantity||daysLeft(r.expiry_date)<0)return;
  if(!rankLabel(r).startsWith('🟢')&&!await pageAsk(button,tr('还有更早到期的批次，继续出库吗？')))return;
  stockRow=r;
  $('stockTitle').textContent=[r.goods_name,dateLabel(r.expiry_date),locationLabel(r.storage_location)].filter(Boolean).join(' · ');
@@ -1179,9 +1225,11 @@ $('stockForm').onsubmit=async e=>{
 };
 function batchActionHTML(r){
  if(r.handled)return canAdmin&&canDelete?'<div class="actions"><button type="button" class="btn small danger" data-remove-handled="'+he(r.id)+'">'+T('删除')+'</button></div>':'';
+ if(r.manual_return&&pendingBook(r))return '<div class="actions"><strong>'+T('待退货')+'</strong><button class="btn small returnBtn" data-book-id="'+he(r.id)+'">'+T(canHandle?'处理退货':'退货簿')+'</button>'+(canHandle&&status(r)!=='expired'?batchButton(r,'unqueue','移出退货簿'):'')+'</div>';
  if(status(r)==='expired')return '<div class="actions">'+(canEdit&&$('book').hidden?'<button class="btn small" data-action="edit" data-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr('编辑'))+'</button>':'')+'<button class="btn small returnBtn" data-book-id="'+escapeHtml(r.id)+'">'+escapeHtml(tr(canHandle?'处理退货':'退货簿'))+'</button></div>';
  const id=escapeHtml(r.id),buttons=[];
  if(canAdmin&&!r.handled&&r.quantity>0)buttons.push('<button type="button" class="btn small stockOut" data-action="out" data-id="'+id+'">'+escapeHtml(tr('出库'))+'</button>');
+ if(canHandle&&r.quantity>0)buttons.push(batchButton(r,'queue','加入退货簿'));
  if(canEdit)buttons.push('<button class="btn small" data-action="edit" data-id="'+id+'">'+escapeHtml(tr('编辑'))+'</button>');
  if(canDelete)buttons.push('<button class="btn small danger" data-action="delete" data-id="'+id+'">'+escapeHtml(tr('删除'))+'</button>');
  return buttons.length?'<div class="actions">'+buttons.join('')+'</div>':'';
@@ -1204,7 +1252,7 @@ function renderList(){
 let bookDone=false;
 function renderBook(){
  cancelPendingReturn();
- const pending=rows.filter(r=>status(r)==='expired');
+ const pending=rows.filter(pendingBook);
  $('bookCount').textContent=loading||readFailed?'':'('+pending.length+')';
  const el=$('bookList');
  disconnectPhotoObserver(el);
@@ -1254,6 +1302,7 @@ document.addEventListener('click',e=>{
  if(p&&!p.button.contains(e.target)&&!p.cancel.contains(e.target))cancelPendingReturn();
 },true);
 async function bookClick(e){
+ const op=e.target.closest('[data-batch-op]');if(op)return changeBatch(op);
  const handledBtn=e.target.closest('[data-remove-handled]');if(handledBtn)return removeHandled(handledBtn);
  if(loading||mutating||!authorized)return;
  const photo=e.target.closest('[data-view-photo]');
@@ -1263,7 +1312,7 @@ async function bookClick(e){
  if(!$('book').hidden&&!canHandle)return;
  if(!canHandle){tab('book');return}
  const r=rows.find(x=>x.id===button.dataset.bookId);
- if(!r||status(r)!=='expired')return;
+ if(!r||!pendingBook(r))return;
  const uid=session.user.id;
  if(!isCurrent(uid)||r.area_id!==area||!button.isConnected)return;
  const p=pendingReturn;
@@ -2192,6 +2241,7 @@ $('goodsForm').addEventListener('submit',async e=>{
  }catch(error){await cleanupPhotos(attemptedPhotos,userId);if(isCurrent(userId))notice('appMessage',L('保存失败：{detail}',{detail:errorDetail(error)}),'error')}finally{if(isCurrent(userId))setBusy(false)}
 });
 $('recordList').onclick=async e=>{
+ const op=e.target.closest('[data-batch-op]');if(op)return changeBatch(op);
  const handledBtn=e.target.closest('[data-remove-handled]');if(handledBtn)return removeHandled(handledBtn);
  const classify=e.target.closest('[data-classify]');
  if(classify){chooseSeries(rows.find(r=>r.id===classify.dataset.classify));return}
@@ -2629,7 +2679,7 @@ function dispatchSummary(events){
   const r=e.previous,a=e.current_data;
   if(!r?.goods_name||r.handled||(!e.parts&&(!a||a.handled||a.returned_at)))continue;
   if(!e.parts&&['goods_name','series','goods_code','area_id'].some(k=>norm(r[k])!==norm(a[k])))continue;
-  const parts=e.parts||dispatchChanges(r,a);if(!parts.length)continue;
+  const parts=e.parts||dispatchChanges(r,a).filter(p=>!e.reversedUnits?.has(e.id+'|'+p.unit));if(!parts.length)continue;
   const key=JSON.stringify([r.series,r.goods_name,r.goods_code].map(norm));
   if(!groups.has(key))groups.set(key,{name:r.goods_name,code:r.goods_code,series:r.series,total:new Map(),out:new Map(),count:new Map(),events:[]});
   const group=groups.get(key),kind=e.action==='count'?'count':'out';
@@ -2671,7 +2721,8 @@ async function dispatchLoad(){
  heading.textContent=tr('正在载入…');
  try{
   const from=start+'T00:00:00+08:00',until=dispatchDate(end,1)+'T00:00:00+08:00';
-  const [exclusions,log,approved]=await Promise.all([
+  const [undos,exclusions,log,approved]=await Promise.all([
+   allPages(()=>client.from('wh_out_undos').select('log_id,unit').eq('area_id',warehouse).order('log_id').order('unit')),
    allPages(()=>client.from('wh_dispatch_exclusions').select('count_id').order('count_id')),
    allPages(()=>client.from('wh_log').select('id,at,action,actor,previous,current_data').eq('area_id',warehouse)
    .in('action',['out','count','expiry_goods_update']).gte('at',from).lt('at',until)
@@ -2689,7 +2740,9 @@ async function dispatchLoad(){
     .eq('action','count').in('at',batch).order('id')));
    if(!valid())return;
   }
+  const reversed=new Set(undos.map(x=>x.log_id+'|'+x.unit));
   const events=weeklyEvents(log,counts);
+  for(const e of events)if(e.action==='out')e.reversedUnits=reversed;
   if(!valid())return;
   dispatchData={warehouse,start,end,groups:dispatchSummary(events)};dispatchPaint();
  }catch{if(valid())heading.textContent=tr('读取失败，请刷新重试。')}
