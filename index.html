@@ -117,7 +117,7 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
 .staff-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .staff-form-grid .field{min-width:0}.staff-form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap}
 @media(max-width:650px){.tabs.admin-tabs{grid-template-columns:1fr}.staff-permissions,.staff-form-grid{grid-template-columns:1fr}.staff-row{align-items:flex-start}.staff-head{align-items:flex-start}}
-.packing{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.brandFilter{max-width:280px;margin:12px 0}.cartons{margin-bottom:10px}.cartons small,details.stocklog{color:var(--muted);font-size:13px}.stocklog{margin-top:10px}.stocklog summary{cursor:pointer}.stocklog p{margin:6px 0}.out-event{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:10px 0;border-top:1px solid #ffffff20;padding-top:10px}.out-event strong{color:#92dec7}.out-event .page-choice{width:100%}.out-event button,.actions [data-batch-op]{min-height:42px}.stockOut{background:#24534f!important;color:#c3fff2!important}#stockDialog{width:min(430px,94vw);padding:22px;border:1px solid #536c80;border-radius:15px;background:#192736;color:#e5eef7}#stockDialog::backdrop{background:#050b14b8}#stockDialog label{display:block;margin:10px 0}#stockDialog output{display:block;margin:16px 0;color:#91e5ce;font-weight:700}.goods-batch-main .actions{flex-wrap:wrap}@media(max-width:980px){.goods-batch-main{grid-template-columns:1fr 1fr}.goods-batch-main .actions{grid-column:1/-1;justify-content:start}}
+.packing{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.brandFilter{max-width:280px;margin:12px 0}.cartons{margin-bottom:10px}.cartons small,details.stocklog{color:var(--muted);font-size:13px}.stocklog{margin-top:10px}.stocklog summary{cursor:pointer}.stocklog p{margin:6px 0}.out-event{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:10px 0;border-top:1px solid #ffffff20;padding-top:10px}.out-event .page-choice{width:100%}.out-event button,.actions [data-batch-op]{min-height:42px}.stockOut{background:#24534f!important;color:#c3fff2!important}#stockDialog{width:min(430px,94vw);padding:22px;border:1px solid #536c80;border-radius:15px;background:#192736;color:#e5eef7}#stockDialog::backdrop{background:#050b14b8}#stockDialog label{display:block;margin:10px 0}#stockDialog output{display:block;margin:16px 0;color:#91e5ce;font-weight:700}.goods-batch-main .actions{flex-wrap:wrap}@media(max-width:980px){.goods-batch-main{grid-template-columns:1fr 1fr}.goods-batch-main .actions{grid-column:1/-1;justify-content:start}}
 #app .tabs{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
 #seriesDialog{width:min(460px,94vw);padding:22px;background:#192736;color:#edf5ff;border:1px solid #536c80;border-radius:16px}
 .goods-group-sub{align-items:center}.goods-group-sub .classify{background:#21536a;border:1px solid #6baaba;color:#effaff;padding:4px 13px;min-height:32px}
@@ -1169,10 +1169,11 @@ async function changeBatch(btn){
  }finally{if(isCurrent(uid)){setBusy(false);$('bookRefresh').disabled=false}}
 }
 function stockLog(r){
- if(!r.stock_history?.length)return '';
- return '<details class="stocklog"><summary>'+escapeHtml(tr('出库记录'))+' ('+r.stock_history.length+')</summary>'+r.stock_history.slice().reverse().map(x=>{
+ const active=(r.stock_history||[]).filter(x=>!x.undone_at);
+ if(!active.length)return '';
+ return '<details class="stocklog"><summary>'+escapeHtml(tr('出库记录'))+' ('+active.length+')</summary>'+active.reverse().map(x=>{
  const label=n=>x.size?packLabel(n,x.size,x.unit):n+' '+unitLabel(x.unit,n);
- const control=x.undone_at?'<strong> ↩ '+T('已撤销')+' · '+he(timeMY(x.undone_at))+'</strong>':canAdmin&&!r.handled&&!r.manual_return?batchButton(r,'undo','撤销出库',x.at):'';
+ const control=canAdmin&&!r.handled&&!r.manual_return?batchButton(r,'undo','撤销出库',x.at):'';
  return '<div class="out-event"><span>'+escapeHtml(new Date(x.at).toLocaleString('en-GB',{timeZone:'Asia/Kuching',hour12:false})+' · '+label(x.before)+' − '+label(x.before-x.after)+' → '+label(x.after))+'</span>'+control+'</div>';
  }).join('')+'</details>';
 }
