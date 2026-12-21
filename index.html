@@ -587,11 +587,11 @@ function catalogGroups(data,available){
  for(const b of available){
   if(!b.enabled)continue;
   const names=data.filter(x=>x.brand_id===b.id).map(x=>x.goods_name);
-  if(names.length)groups.push({title:b.title,names});
+  if(names.length)groups.push({title:b.title,names,codes:new Map(data.filter(x=>x.brand_id===b.id&&x.goods_code).map(x=>[x.goods_name,x.goods_code]))});
  }
  return groups;
 }
-function mountPicker(target,series,name){
+function mountPicker(target,series,name,codeField=null){
  if(!quickItems.length)return;
  const wrap=document.createElement('label'),pick=document.createElement('select');
  wrap.className='field quick-products';
@@ -601,18 +601,33 @@ function mountPicker(target,series,name){
  for(const group of quickItems){
   const block=document.createElement('optgroup');block.label=group.title;
   for(const item of group.names){
-   const idx=entries.push([group.title,item]);
-   block.append(new Option(item,String(idx)));
+   const code=group.codes.get(item)||"";
+   const idx=entries.push([group.title,item,code]);
+   block.append(new Option(code?item+' · '+code:item,String(idx)));
   }
   pick.append(block);
  }
  pick.onchange=()=>{
   const entry=entries[Number(pick.value)-1];if(!entry||mutating)return;
   series.value=entry[0];name.value=entry[1];
+  if(codeField){
+   if(entry[2]||codeField.value===codeField.dataset.pickedCode)codeField.value=entry[2];
+   codeField.dataset.pickedCode=entry[2];
+  }
   series.dispatchEvent(new Event('change',{bubbles:true}));
   name.dispatchEvent(new Event('input',{bubbles:true}));
   pick.value='';
  };
+ if(codeField){
+  const clearStale=()=>{
+   if(codeField.dataset.pickedCode&&codeField.value===codeField.dataset.pickedCode&&
+      !quickItems.some(g=>g.title===series.value&&g.codes.get(name.value)===codeField.value)){
+    codeField.value='';delete codeField.dataset.pickedCode;
+   }
+  };
+  name.addEventListener('input',clearStale);
+  series.addEventListener('change',clearStale);
+ }
  wrap.append(pick);target.before(wrap);
 }
 async function readBrands(){
@@ -621,7 +636,7 @@ async function readBrands(){
  quickItems=[];
  if(area==='281e5ef1-868c-4d66-9a9e-155d9775177a'&&data.length){
   try{
-   const catalog=await client.from('wh_catalog_items').select('brand_id,goods_name,position').in('brand_id',data.map(b=>b.id)).order('position');
+   const catalog=await client.from('wh_catalog_items').select('brand_id,goods_name,goods_code,position').in('brand_id',data.map(b=>b.id)).order('position');
    if(id!==areaEpoch)return;
    if(catalog.error)throw catalog.error;
    quickItems=catalogGroups(catalog.data,data);
@@ -1845,7 +1860,7 @@ function addGoodsRow(values={},after=null){
  }
  row.querySelector('[data-field="series"]').innerHTML=brandOptions(values.series||'');
  row.querySelectorAll('[data-field]').forEach(input=>{input.value=values[input.dataset.field]??'';input.disabled=mutating});
- if(!editingId)mountPicker(row.querySelector('.packing'),row.querySelector('[data-field="series"]'),row.querySelector('[data-field="goods_name"]'));
+ if(!editingId)mountPicker(row.querySelector('.packing'),row.querySelector('[data-field="series"]'),row.querySelector('[data-field="goods_name"]'),row.querySelector('[data-field="goods_code"]'));
  if(after)after.insertAdjacentElement('afterend',row);else $('goodsRows').append(row);
  if(editingId&&seriesEdit&&supportsSeries()){
   const hint=document.createElement('small');hint.className='seriesHint';
