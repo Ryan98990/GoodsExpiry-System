@@ -1075,7 +1075,7 @@ function expiryOrder(a,b){
  const rank=r=>!r.quantity?2:r.expiry_date<displayedDay?1:0;
  return rank(a)-rank(b)||a.expiry_date.localeCompare(b.expiry_date)||b.record_date.localeCompare(a.record_date)
 }
-function filteredRows(){const q=$('search').value.trim().toLowerCase(), filter=$('filter').value;return rows.filter(r=>brandMatches(r)&&(!selectedDate||r.record_date===selectedDate)&&statusMatches(r,filter)&&(!q||[r.goods_name,cardCode(r),r.storage_location,locationLabel(r.storage_location),r.note,r.return_note].some(v=>String(v||'').toLowerCase().includes(q)))).sort((a,b)=>expiryOrder(a,b)||a.id.localeCompare(b.id))}
+function filteredRows(){const q=$('search').value.trim().toLowerCase(), filter=$('filter').value;return rows.filter(r=>brandMatches(r)&&(!selectedDate||r.record_date===selectedDate)&&statusMatches(r,filter)&&(!q||[r.goods_name,r.goods_code,r.storage_location,locationLabel(r.storage_location),r.note,r.return_note].some(v=>String(v||'').toLowerCase().includes(q)))).sort((a,b)=>expiryOrder(a,b)||a.id.localeCompare(b.id))}
 function renderDateOptions(){
  const counts=new Map();
  brandRows().filter(r=>statusMatches(r,$('filter').value)).forEach(r=>counts.set(r.record_date,(counts.get(r.record_date)||0)+1));
@@ -1105,25 +1105,10 @@ function productKey(record){
  return JSON.stringify([record.series||'',norm(record.goods_name),norm(record.goods_code),norm(record.storage_location)]);
 }
 // Display grouping only. Keep productKey unchanged for versioned classification writes.
-let cardSource=null,cardCodes;
-function cardIdentity(r){
+function cardKey(r){
  const clean=v=>String(v??'').trim().replace(/\s+/g,' ').toLowerCase();
  return JSON.stringify([r.area_id,!!r.handled,clean(r.series),clean(r.goods_name)]);
 }
-function cardCode(r){
- if(cardSource!==rows){
-  cardSource=rows;cardCodes=new Map();
-  for(const item of rows){
-   const code=String(item.goods_code||'').trim();
-   if(!code)continue;
-   const k=cardIdentity(item);
-   if(!cardCodes.has(k))cardCodes.set(k,code);
-   else if(cardCodes.get(k).toLowerCase()!==code.toLowerCase())cardCodes.set(k,'');
-  }
- }
- return String(r.goods_code||'').trim()||cardCodes.get(cardIdentity(r))||'';
-}
-function cardKey(r){return JSON.stringify([cardIdentity(r),cardCode(r).toLowerCase()])}
 function productGroups(records){
  const products=new Map();
  for(const record of records){
@@ -1259,12 +1244,13 @@ function goodsBatchHTML(r,details=''){
  return '<div class="goods-batch">'+details+(rankLabel(r)?'<div class="whRank">'+he(rankLabel(r))+'</div>':'')+'<div class="goods-batch-main"><div class="goods-batch-value"><span>'+escapeHtml(tr('到期日期'))+'</span>'+escapeHtml(dateLabel(r.expiry_date))+'</div><div class="goods-batch-value"><span>'+escapeHtml(tr('数量'))+'</span>'+escapeHtml(quantityText(r))+'</div><span class="pill '+status(r)+'">'+escapeHtml(statusText(r))+'</span>'+batchActionHTML(r)+'</div>'+'<div class="goods-note">'+escapeHtml(tr('记录日期')+' · '+dateLabel(r.record_date))+'</div>'+(r.returned_at?'<p class="return-note">'+escapeHtml(tr('退货记录')+' · '+r.return_note+'\n'+tr('处理时间')+' · '+new Date(r.returned_at).toLocaleString('en-GB',{timeZone:'Asia/Kuching',hour12:false}))+'</p>':'')+(r.note?'<p class="goods-note">'+escapeHtml(tr('备注'))+': '+escapeHtml(r.note)+'</p>':'')+savedPhotosHTML(r)+stockLog(r)+'</div>';
 }
 function goodsGroupHTML(batches,tone=0){
- const r=batches[0],code=cardCode(r);
+ const r=batches[0],mixedCode=batches.some(x=>(x.goods_code||'')!==(r.goods_code||''));
+ const code=mixedCode?'':r.goods_code;
  const mixedPlace=batches.some(x=>x.storage_location!==r.storage_location);
  const separateActions=batches.some(x=>productKey(x)!==productKey(r));
  const place=x=>'<span>'+T('存放位置')+': '+he(locationLabel(x.storage_location)||'—')+'</span>';
  const renderBatch=x=>{
-  const info=(mixedPlace?place(x):'')+(separateActions?categoryButton(x):'');
+  const info=(mixedCode?'<span>'+T('编号')+': '+he(x.goods_code||'—')+'</span>':'')+(mixedPlace?place(x):'')+(separateActions?categoryButton(x):'');
   return goodsBatchHTML(x,info?'<div class="goods-group-sub" style="margin:0 0 8px">'+info+'</div>':'');
  };
  return '<article class="goods-group" data-tone="'+(tone%7)+'"><div class="goods-group-head"><div class="goods-group-info"><div class="goods-title">'+escapeHtml(r.goods_name)+'</div><div class="goods-group-sub"><span>'+dot(brands.find(b=>b.title===r.series))+escapeHtml(r.series||tr('未分类'))+'</span>'+(separateActions?'':categoryButton(r))+(code?'<span>'+T('编号')+': '+he(code)+'</span>':'')+(mixedPlace?'':place(r))+'</div></div><div class="goods-group-summary">'+escapeHtml(tr('{n} 个到期批次',{n:batches.length}))+'<strong>'+escapeHtml(tr('合计'))+': '+escapeHtml(productTotal(batches))+'</strong></div></div>'+batches.map(renderBatch).join('')+'</article>';
