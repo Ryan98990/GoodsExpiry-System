@@ -148,7 +148,7 @@ header .content{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align
 #stockForm .fefoWarn{color:#ffcc84}.whRank{font-weight:650;margin-bottom:8px;font-size:13px}
 @media(max-width:700px){#app .tabs{grid-template-columns:1fr 1fr}.whLine input[type=text]{max-width:none}.whLine label{flex:1 1 80px}}
 
-[hidden]{display:none!important}#goodsRows .etika-row .packing{grid-template-columns:1fr}
+[hidden]{display:none!important}.quick-products{display:block;margin:12px 0;grid-column:1/-1}.quick-products select{width:100%;margin-top:6px;border-color:#65beba}#goodsRows .etika-row .packing{grid-template-columns:1fr}
 #goodsRows .etika-row .qty-add,#goodsRows .etika-row .qty-remove,#goodsRows .etika-row .quantity-row>.field:nth-child(2){display:none}
 #goodsRows .etika-row .quantity-row{grid-template-columns:1fr}
 /* Inventory Management - Spacious Layout */
@@ -576,9 +576,60 @@ function brandOptions(current='',filter=false){
  const list=brands.filter(b=>b.enabled||filter||b.title===current);
  return (filter?opt('all',tr('全部系列')):'')+opt('',tr('未分类'))+list.map(b=>opt(b.title,b.title)).join('')+(current&&current!=='all'&&!list.some(b=>b.title===current)?opt(current,current):'')
 }
+let quickItems=[];
+Object.assign(translations,{
+ '快速选货':{en:'Quick product selection',ms:'Pilih produk pantas'},
+ '选择货品，自动填写系列和名称':{en:'Choose a product to fill in its series and name',ms:'Pilih produk untuk mengisi siri dan nama'},
+ '货品清单暂时无法读取，可手动填写。':{en:'Product list unavailable. Enter the product manually.',ms:'Senarai produk tidak tersedia. Masukkan produk secara manual.'}
+});
+function catalogGroups(data,available){
+ const groups=[];
+ for(const b of available){
+  if(!b.enabled)continue;
+  const names=data.filter(x=>x.brand_id===b.id).map(x=>x.goods_name);
+  if(names.length)groups.push({title:b.title,names});
+ }
+ return groups;
+}
+function mountPicker(target,series,name){
+ if(!quickItems.length)return;
+ const wrap=document.createElement('label'),pick=document.createElement('select');
+ wrap.className='field quick-products';
+ wrap.innerHTML='<span data-i18n="快速选货">'+T('快速选货')+'</span>';
+ pick.innerHTML='<option value="" data-i18n="选择货品，自动填写系列和名称">'+T('选择货品，自动填写系列和名称')+'</option>';
+ const entries=[];
+ for(const group of quickItems){
+  const block=document.createElement('optgroup');block.label=group.title;
+  for(const item of group.names){
+   const idx=entries.push([group.title,item]);
+   block.append(new Option(item,String(idx)));
+  }
+  pick.append(block);
+ }
+ pick.onchange=()=>{
+  const entry=entries[Number(pick.value)-1];if(!entry||mutating)return;
+  series.value=entry[0];name.value=entry[1];
+  series.dispatchEvent(new Event('change',{bubbles:true}));
+  name.dispatchEvent(new Event('input',{bubbles:true}));
+  pick.value='';
+ };
+ wrap.append(pick);target.before(wrap);
+}
 async function readBrands(){
  const id=areaEpoch,{data,error}=await client.from('wh_brands').select('*').eq('area_id',area).order('position').order('title');
  if(id!==areaEpoch)return;if(error)throw error;
+ quickItems=[];
+ if(area==='281e5ef1-868c-4d66-9a9e-155d9775177a'&&data.length){
+  try{
+   const catalog=await client.from('wh_catalog_items').select('brand_id,goods_name,position').in('brand_id',data.map(b=>b.id)).order('position');
+   if(id!==areaEpoch)return;
+   if(catalog.error)throw catalog.error;
+   quickItems=catalogGroups(catalog.data,data);
+  }catch(err){
+   if(id!==areaEpoch)return;
+   notice('appMessage',L('货品清单暂时无法读取，可手动填写。'),'error');
+  }
+ }
  brands=data;$('brandFilter').innerHTML=brandOptions('',true);$('seriesChoice').innerHTML=brandOptions()
 }
 async function enterArea(value,force=false){
@@ -594,7 +645,9 @@ async function enterArea(value,force=false){
   const next=await rpc('wh_home_data');if(id!==areaEpoch)return;
   areas=next;area=areas.some(a=>a.id===value)?value:'';areaMenu();if(!area)return;
   await readBrands();if(id!==areaEpoch)return;
-  configureReceiving();resetForm();document.querySelector('.tabs').hidden=false;tab('records');await loadRows()
+  configureReceiving();
+  mountPicker($('receivingSeries').closest('.field'),$('receivingSeries'),$('receivingGoodsName'));
+  resetForm();document.querySelector('.tabs').hidden=false;tab('records');await loadRows()
  }catch(e){if(id===areaEpoch){area='';areaMenu();problem(e)}}
 }
 $('goHome').onclick=$('refreshHome').onclick=()=>enterArea('');
@@ -606,6 +659,8 @@ function receivingDraft(){
  return ['receivingGoodsName','receivingQuantity','receivingExpiry','receivingLocation'].some(k=>$(k).value);
 }
 function clearReceiving(){
+ quickItems=[];
+ $('stockReceivingForm').querySelector('.quick-products')?.remove();
  dispatchClear();$('dispatchSearch').value='';$('dispatchPanel').hidden=true;
  clearDeleted();
  dismissChoice();countWarning("");
@@ -757,11 +812,12 @@ $('stockBrandFilter').onchange=loadStockOverview;
   const data=await allPages(()=>client.from('expiry_goods').select('goods_name,id')
     .eq('area_id',warehouse).eq('series',series).order('goods_name').order('id'));
   if(id!==suggestionRequest)return;
-  const names=[...new Set(
-   (data||[])
+  const names=[...new Set([
+   ...quickItems.filter(g=>!series||g.title===series).flatMap(g=>g.names),
+   ...(data||[])
     .map(item=>item.goods_name.trim())
     .filter(Boolean)
-  )];
+  ])];
 
   names.forEach(name=>{
    const option=document.createElement('option');
@@ -1789,6 +1845,7 @@ function addGoodsRow(values={},after=null){
  }
  row.querySelector('[data-field="series"]').innerHTML=brandOptions(values.series||'');
  row.querySelectorAll('[data-field]').forEach(input=>{input.value=values[input.dataset.field]??'';input.disabled=mutating});
+ if(!editingId)mountPicker(row.querySelector('.packing'),row.querySelector('[data-field="series"]'),row.querySelector('[data-field="goods_name"]'));
  if(after)after.insertAdjacentElement('afterend',row);else $('goodsRows').append(row);
  if(editingId&&seriesEdit&&supportsSeries()){
   const hint=document.createElement('small');hint.className='seriesHint';
